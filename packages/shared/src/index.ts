@@ -5,13 +5,14 @@
  * To add a widget: add its type here, then follow docs/ADDING_A_WIDGET.md.
  */
 
-export const ROLES = ['super_admin', 'admin', 'editor'] as const;
+/** `restaurant` = a restaurant's own staff: they only see their restaurant's orders and menu. */
+export const ROLES = ['super_admin', 'admin', 'editor', 'restaurant'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const WIDGET_TYPES = [
   'banner', 'carousel', 'text', 'image', 'button', 'grid', 'list', 'spacer', 'divider',
   'hero', 'cta', 'mediaText', 'features', 'testimonials', 'faq', 'stats', 'pricing',
-  'gallery', 'cardRail', 'video', 'embed', 'alert', 'chips', 'form', 'lottie',
+  'gallery', 'cardRail', 'video', 'embed', 'alert', 'chips', 'form', 'lottie', 'restaurants', 'cuisines',
 ] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -426,6 +427,24 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetCatalogEntry> = {
     ],
     defaults: { formKey: '', heading: '', description: '' },
   },
+  restaurants: {
+    label: 'Restaurants (shop)', description: 'A list of restaurants from the shop, filled in automatically', supportsData: false,
+    fields: [
+      { name: 'heading', label: 'Heading', type: 'text' },
+      { name: 'sort', label: 'Order', type: 'select', options: ['rating', 'fastest', 'cheapest', 'newest'] },
+      { name: 'cuisine', label: 'Only this cuisine (optional)', type: 'text' },
+      { name: 'vegOnly', label: 'Pure vegetarian only', type: 'boolean' },
+      { name: 'limit', label: 'How many', type: 'number' },
+      { name: 'layout', label: 'Layout', type: 'select', options: ['grid', 'rail'] },
+      { name: 'columns', label: 'Columns', type: 'number' },
+    ],
+    defaults: { heading: 'Restaurants near you', sort: 'rating', vegOnly: false, limit: 8, layout: 'grid', columns: 4 },
+  },
+  cuisines: {
+    label: 'Cuisines (shop)', description: 'Round pictures of cuisines ("What\'s on your mind?") that open the restaurant list', supportsData: false,
+    fields: [{ name: 'heading', label: 'Heading', type: 'text' }, { name: 'limit', label: 'How many', type: 'number' }],
+    defaults: { heading: "What's on your mind?", limit: 12 },
+  },
   lottie: {
     label: 'Animated illustration (Lottie)', description: 'A Lottie animation from a .json address (lottiefiles.com, or any https link)', supportsData: false,
     fields: [
@@ -470,3 +489,4 @@ export * from './permissions';
 export * from './content';
 export * from './features';
 export * from './animations';
+export * from './shop';

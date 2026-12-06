@@ -72,6 +72,17 @@ Screens are data, not code. A **Screen** has ordered **Widgets** (`type`, `props
 - Master labels (the `labelField`) are the stored choice values, so they are unique per list. A list cannot be deleted while a form, another list or a data source uses it.
 - Web renderer: `apps/admin/src/components/FormWidget.tsx` (also exports `DynamicFields`, reused by the master record editor). Mobile: `apps/mobile/src/FormWidget.tsx`. Builder UI: `components/FieldBuilder.tsx`.
 
+## KK Shop
+- **Code**: `packages/shared/src/shop.ts` (money, quote maths, hours, order state machine, DTOs), `apps/api/src/shop/` (auth, catalog, orders, admin), admin pages `orders|menu|restaurants|customers|shop-settings`, storefront in `apps/admin/src/app/(site)/` + `components/shop/`, mobile in `apps/mobile/src/shop/`.
+- **Money is integer paise.** Use `formatMoney`. Prices are always recomputed on the server (`computeQuote`/`priceLine`); never trust client prices.
+- **Payments**: `PAYMENT_METHODS` in shared lists methods. Only `cod` has `implemented:true`; the server rejects others even if switched on. See docs/SHOP.md to add one.
+- **Customers** use a separate JWT (`typ:'cust'`). Staff and customer tokens are not interchangeable. Restaurant staff are fenced to `User.restaurantId`.
+- **Reserved screen keys** (`RESERVED_SCREEN_KEYS`) are storefront routes; CMS screens cannot use them.
+- **Links**: in actions use `shop:restaurants?cuisine=Pizza`, `shop:restaurant/<slug>`, `shop:cart|orders|account|search`. The website maps them to URLs (`lib/links.ts`), the app parses them (`shop/chrome.tsx`).
+- Widgets `restaurants` and `cuisines` are filled server-side in `PublicScreenService`. They are dropped when the shop feature is off.
+- Postgres: edit `schema.prisma`, then `npm run db:postgres:sync -w @cms/api`.
+- Deferred: delivery partners, live tracking/maps, reviews, coupons, push on order status, online payments.
+
 ## Commands
 `npm run typecheck` · `npm run build` · `npm run dev:api` · `npm run dev:admin` · `npm run dev:mobile` · `npm run db:setup`
 

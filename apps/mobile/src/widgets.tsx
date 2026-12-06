@@ -6,6 +6,7 @@ import { Breakpoint, PublicWidget, Theme, isVisibleAt, resolveAnimation, Animati
 import LottieView from 'lottie-react-native';
 import { AnimatedItem, CountText, Parallax, Tap, TypeText, useItem, useReduceMotion } from './motion';
 import FormWidget from './FormWidget';
+import { RestaurantTile } from './shop/ui';
 import { optimizeImage } from './api';
 
 export interface Ctx {
@@ -255,6 +256,30 @@ function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
               <Pressable key={i} onPress={act(ctx, it.actionType, it.actionValue, it.title)} style={{ width: p.cardWidth ?? 220, backgroundColor: t.surface, borderRadius: t.radius, overflow: 'hidden' }}>
                 {!!it.image && <Img uri={it.image} style={{ width: '100%', height: 120 }} />}
                 <View style={{ padding: 10 }}><Text style={{ color: t.text, fontWeight: '700' }}>{it.title}</Text>{!!it.subtitle && <Text style={{ color: t.mutedText, fontSize: 12 }}>{it.subtitle}</Text>}</View>
+              </Pressable>))}
+          </ScrollView>
+        </View>
+      );
+    case 'restaurants':
+      if (!items.length) return null;
+      return (
+        <View style={[box, { height: undefined }]}>{heading}
+          {p.layout === 'rail'
+            ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing }}>
+                {items.map((r) => <RestaurantTile key={r.id} r={r} width={250} onPress={() => ctx.navigate(`shop:restaurant/${r.slug}`)} />)}
+              </ScrollView>
+            : <View style={{ gap: t.spacing }}>{items.map((r) => <RestaurantTile key={r.id} r={r} onPress={() => ctx.navigate(`shop:restaurant/${r.slug}`)} />)}</View>}
+        </View>
+      );
+    case 'cuisines':
+      if (!items.length) return null;
+      return (
+        <View style={[box, { height: undefined }]}>{heading}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+            {items.map((c, i) => (
+              <Pressable key={i} accessibilityRole="button" onPress={() => ctx.navigate(`shop:restaurants?cuisine=${encodeURIComponent(c.cuisine ?? c.title)}`)} style={{ width: 76, alignItems: 'center' }}>
+                <Img uri={c.image} style={{ width: 76, height: 76, borderRadius: 38 }} />
+                <Text numberOfLines={1} style={{ color: t.text, fontSize: 12, marginTop: 4 }}>{c.title}</Text>
               </Pressable>))}
           </ScrollView>
         </View>

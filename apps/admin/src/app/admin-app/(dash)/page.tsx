@@ -7,6 +7,10 @@ import { can, useMe, useRuntime } from '@/lib/auth';
 import { adminHref } from '@/lib/paths';
 
 const TABS: { key: PermissionKey; href: string; title: string; text: string }[] = [
+  { key: 'orders', href: '/orders', title: 'Orders', text: 'Accept and prepare incoming orders.' },
+  { key: 'menu', href: '/menu', title: 'Menu & prices', text: 'Change dishes, prices and what is in stock.' },
+  { key: 'restaurants', href: '/restaurants', title: 'Restaurants & cuisines', text: 'Add restaurants, hours and delivery areas.' },
+  { key: 'customers', href: '/customers', title: 'Customers', text: 'See who has signed up.' },
   { key: 'content', href: '/content', title: 'Edit page content', text: 'Change text, images and carousel slides, then publish.' },
   { key: 'analytics', href: '/analytics', title: 'Analytics', text: 'See page views, taps and form results.' },
   { key: 'approvals', href: '/approvals', title: 'Approvals', text: 'Review changes people want to publish.' },

@@ -5,7 +5,7 @@
 
 export const FEATURE_KEYS = [
   'scheduling', 'languages', 'approvals', 'previewLinks', 'forms', 'formNotifications',
-  'masterData', 'dataSources', 'analytics', 'push', 'twoFactor', 'passwordReset', 'animations',
+  'masterData', 'dataSources', 'analytics', 'push', 'twoFactor', 'passwordReset', 'animations', 'shop',
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type FeatureFlags = Record<FeatureKey, boolean>;
@@ -13,10 +13,10 @@ export type FeatureFlags = Record<FeatureKey, boolean>;
 /** Everything on except approvals (it changes how people publish, so it is opt-in). */
 export const DEFAULT_FEATURES: FeatureFlags = {
   scheduling: true, languages: true, approvals: false, previewLinks: true, forms: true, formNotifications: true,
-  masterData: true, dataSources: true, analytics: true, push: true, twoFactor: true, passwordReset: true, animations: true,
+  masterData: true, dataSources: true, analytics: true, push: true, twoFactor: true, passwordReset: true, animations: true, shop: true,
 };
 
-export type IntegrationKey = 'email' | 'storage' | 'push' | 'urls';
+export type IntegrationKey = 'email' | 'storage' | 'push' | 'urls' | 'sms';
 
 export interface IntegrationField {
   name: string; label: string;
@@ -57,6 +57,15 @@ export const INTEGRATIONS: Record<IntegrationKey, IntegrationInfo> = {
       { name: 'forcePathStyle', label: 'Path-style addressing (MinIO)', type: 'boolean', env: 'S3_FORCE_PATH_STYLE', default: false },
     ],
   },
+  sms: {
+    label: 'SMS gateway (login codes)', description: 'Sends the one-time login code to customers. Works with any provider that accepts an HTTP request (MSG91, Twilio, Fast2SMS, ...).',
+    fields: [
+      { name: 'url', label: 'Gateway address', type: 'text', env: 'SMS_URL', placeholder: 'https://api.provider.com/send' },
+      { name: 'authHeaderName', label: 'Authorization header name', type: 'text', env: 'SMS_AUTH_HEADER_NAME', default: 'Authorization' },
+      { name: 'authHeaderValue', label: 'Authorization header value', type: 'password', secret: true, env: 'SMS_AUTH_HEADER_VALUE', help: 'For example: Bearer <your key>. Stored encrypted.' },
+      { name: 'bodyTemplate', label: 'Request body', type: 'text', env: 'SMS_BODY', default: '{"to":"{phone}","message":"{message}"}', help: '{phone} and {message} are filled in. Sent as JSON.' },
+    ],
+  },
   push: {
     label: 'Push notifications (Expo)', description: 'Delivers notifications to the mobile app through Expo.',
     fields: [
@@ -74,10 +83,11 @@ export const INTEGRATIONS: Record<IntegrationKey, IntegrationInfo> = {
 };
 
 export interface FeatureNeed { integration: IntegrationKey; field: string; reason: string; /** false = works without it, but worse */ required: boolean }
-export interface FeatureInfo { label: string; description: string; group: 'Content' | 'Forms & data' | 'Mobile & reach' | 'Sign-in'; needs: FeatureNeed[]; note?: string }
+export interface FeatureInfo { label: string; description: string; group: 'Shop' | 'Content' | 'Forms & data' | 'Mobile & reach' | 'Sign-in'; needs: FeatureNeed[]; note?: string }
 
 export const FEATURES: Record<FeatureKey, FeatureInfo> = {
   animations: { label: 'Animations', description: 'Entrance, hover, scroll and carousel animations on the website and in the app. Tune them in Animations.', group: 'Content', needs: [], note: 'Turning it off removes all motion. Sections simply appear. Your settings are kept.' },
+  shop: { label: 'KK Shop (ordering)', description: 'Restaurants, menus, cart, checkout and orders on the website and in the app.', group: 'Shop', needs: [{ integration: 'sms', field: 'url', reason: 'so customers can receive their login code by SMS (in development the code appears in Logs)', required: true }], note: 'Turning it off hides the shop pages and stops new orders. Restaurants, menus and past orders are kept.' },
   scheduling: { label: 'Scheduled content', description: 'Sections can appear and disappear on set dates.', group: 'Content', needs: [], note: 'Turning it off shows every section regardless of its dates. The dates are kept.' },
   languages: { label: 'Multiple languages', description: 'Translate pages and show a language switcher. Choose the languages in Settings.', group: 'Content', needs: [], note: 'Turning it off serves only the main language. Translations are kept.' },
   approvals: { label: 'Approval before publishing', description: 'People without the Approvals tab send a request; a reviewer approves it.', group: 'Content', needs: [{ integration: 'email', field: 'host', reason: 'to email reviewers and writers about requests and decisions', required: false }] },
@@ -94,5 +104,6 @@ export const FEATURES: Record<FeatureKey, FeatureInfo> = {
 
 /** Which dashboard tab belongs to which switchable feature (tabs without an entry are always available). */
 export const TAB_FEATURE: Partial<Record<string, FeatureKey>> = {
+  orders: 'shop', menu: 'shop', restaurants: 'shop', customers: 'shop',
   master: 'masterData', submissions: 'forms', forms: 'forms', analytics: 'analytics', push: 'push', approvals: 'approvals', datasources: 'dataSources',
 };

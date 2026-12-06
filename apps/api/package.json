@@ -8,6 +8,7 @@
     "start:dev": "nest start --watch",
     "db:push": "prisma db push",
     "db:seed": "ts-node prisma/seed.ts",
+    "db:seed:shop": "ts-node prisma/seed-shop.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "db:postgres:sync": "node scripts/postgres-schema.js",

@@ -13,6 +13,13 @@ interface Item { href: string; label: string; perm?: Perm }
 
 const SECTIONS: { title?: string; items: Item[] }[] = [
   { items: [{ href: '/', label: 'Home' }] },
+  { title: 'Shop', items: [
+    { href: '/orders', label: 'Orders', perm: 'orders' },
+    { href: '/menu', label: 'Menu & prices', perm: 'menu' },
+    { href: '/restaurants', label: 'Restaurants', perm: 'restaurants' },
+    { href: '/customers', label: 'Customers', perm: 'customers' },
+    { href: '/shop-settings', label: 'Shop settings', perm: 'super' },
+  ] },
   { title: 'Content', items: [
     { href: '/content', label: 'Page content', perm: 'content' },
     { href: '/media', label: 'Media library', perm: 'media' },

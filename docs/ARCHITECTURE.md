@@ -45,5 +45,7 @@ Admin (Next.js) ──JWT──▶ API (NestJS) ◀──public JSON── Mobil
 - **Auth**: access token 15 min, refresh token 7 days. The admin's `lib/api.ts` refreshes once on 401.
 - **Logs**: `AuditInterceptor` records mutating requests; `AllExceptionsFilter` records 5xx errors; `LogsService` filters by `minLevel` and prunes by `retentionDays` daily. Page size default and options come from `logs` settings.
 
+## KK Shop
+The shop is a module on top of the CMS, not a separate app. The home page is a normal CMS screen that includes `restaurants` and `cuisines` widgets. Other pages (restaurant, cart, orders) are fixed routes in the website and fixed screens in the mobile app, both calling `/api/v1/shop`. Order totals come from one function in `@cms/shared` used by quote and order placement. Orders store snapshots of items and address, so later menu edits never change past orders. Status changes use a compare-and-set update so two staff cannot both move one order. Details: docs/SHOP.md.
 ## Admin responsiveness
 Tailwind breakpoints: sidebar becomes a drawer below `lg`; tables scroll horizontally; the screen editor stacks three panes below `xl`. Dark mode is class-based, toggled in the header.

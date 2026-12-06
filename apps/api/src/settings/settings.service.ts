@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { AnimationSettings, DEFAULT_ANIMATION_SETTINGS, DEFAULT_LAYOUT, DEFAULT_LOG_SETTINGS, DEFAULT_SITE, LayoutSettings, DEFAULT_THEME, LogSettings, SiteSettings, Theme } from '@cms/shared';
+import { AnimationSettings, CommerceSettings, DEFAULT_ANIMATION_SETTINGS, DEFAULT_COMMERCE, DEFAULT_LAYOUT, DEFAULT_LOG_SETTINGS, DEFAULT_SITE, LayoutSettings, DEFAULT_THEME, LogSettings, SiteSettings, Theme } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../features/features.service';
 import { parseJson } from '../common/json';
 
-const DEFAULTS: Record<string, unknown> = { theme: DEFAULT_THEME, logs: DEFAULT_LOG_SETTINGS, site: DEFAULT_SITE, layout: DEFAULT_LAYOUT, animations: DEFAULT_ANIMATION_SETTINGS };
+const DEFAULTS: Record<string, unknown> = { theme: DEFAULT_THEME, logs: DEFAULT_LOG_SETTINGS, site: DEFAULT_SITE, layout: DEFAULT_LAYOUT, animations: DEFAULT_ANIMATION_SETTINGS, commerce: DEFAULT_COMMERCE };
 
 @Injectable()
 export class SettingsService {
@@ -30,6 +30,7 @@ export class SettingsService {
     return merged;
   }
   theme() { return this.get<Theme>('theme'); }
+  commerce() { return this.get<CommerceSettings>('commerce'); }
   animations() { return this.get<AnimationSettings>('animations'); }
   layout() { return this.get<LayoutSettings>('layout'); }
   /** What visitors and editors should act on: with "Multiple languages" off only the main language exists. */

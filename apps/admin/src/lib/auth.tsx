@@ -1,11 +1,11 @@
 'use client';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnimationSettings, DEFAULT_ANIMATION_SETTINGS, DEFAULT_FEATURES, DEFAULT_SITE, FeatureFlags, FeatureKey, PermissionKey, SiteSettings, TAB_FEATURE } from '@cms/shared';
+import { AnimationSettings, DEFAULT_ANIMATION_SETTINGS, DEFAULT_FEATURES, DEFAULT_SITE, FeatureFlags, FeatureKey, PermissionKey, Role, SiteSettings, TAB_FEATURE } from '@cms/shared';
 import { api } from './api';
 import { adminHref } from './paths';
 
-export interface Me { id: string; email: string; name: string; role: 'super_admin' | 'admin' | 'editor'; permissions: PermissionKey[]; totpEnabled?: boolean }
+export interface Me { id: string; email: string; name: string; role: Role; permissions: PermissionKey[]; totpEnabled?: boolean }
 export interface Runtime { site: SiteSettings; features: FeatureFlags; animations: AnimationSettings }
 type RuntimeValue = Runtime & { refresh: () => Promise<void> };
 

@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
-import { WIDGET_TYPES, sanitizeContentProps, sanitizeTranslations } from '@cms/shared';
+import { RESERVED_SCREEN_KEYS, WIDGET_TYPES, sanitizeContentProps, sanitizeTranslations } from '@cms/shared';
 import { CurrentUser, JwtAuthGuard, Perm, Roles, RolesGuard } from '../common/auth';
 import { ScreensService } from './screens.service';
 import { ApprovalsService } from './approvals.service';
@@ -46,7 +46,11 @@ export class ScreensController {
   @Get('screens') @Perm() list() { return this.s.list(); }
   @Get('screens/:id') @Perm('screens', 'content') get(@Param('id') id: string) { return this.s.get(id); }
 
-  @Post('screens') @Roles('admin') create(@Body() b: CreateScreenDto) { return this.s.create(b); }
+  @Post('screens') @Roles('admin')
+  create(@Body() b: CreateScreenDto) {
+    if (RESERVED_SCREEN_KEYS.includes(b.key)) throw new BadRequestException(`"${b.key}" is used by the shop, please choose another key`);
+    return this.s.create(b);
+  }
   @Patch('screens/:id') @Roles('admin')
   async update(@Param('id') id: string, @Body() b: UpdateScreenDto) {
     const { translations, ...rest } = b;

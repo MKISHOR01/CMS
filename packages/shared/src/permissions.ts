@@ -5,8 +5,8 @@
 import type { Role } from './index';
 
 export const PERMISSION_KEYS = [
-  'content', 'media', 'master', 'submissions', 'analytics',
-  'screens', 'approvals', 'push', 'forms', 'layout', 'theme', 'datasources', 'logs', 'settings',
+  'content', 'media', 'master', 'submissions', 'analytics', 'orders', 'menu',
+  'screens', 'approvals', 'push', 'restaurants', 'customers', 'forms', 'layout', 'theme', 'datasources', 'logs', 'settings',
 ] as const;
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 
@@ -14,6 +14,10 @@ export interface PermissionInfo { label: string; description: string; group: 'co
 
 export const PERMISSION_INFO: Record<PermissionKey, PermissionInfo> = {
   content: { label: 'Page content', description: 'Change text, images and carousel slides on existing pages, then publish', group: 'content' },
+  orders: { label: 'Orders', description: 'See and process incoming orders', group: 'content' },
+  menu: { label: 'Menu & prices', description: 'Edit dishes, prices and availability', group: 'content' },
+  restaurants: { label: 'Restaurants & cuisines', description: 'Create restaurants, delivery areas, hours and cuisines', group: 'technical' },
+  customers: { label: 'Customers', description: 'See registered customers and their orders', group: 'technical' },
   analytics: { label: 'Analytics', description: 'See page views, taps and form results', group: 'content' },
   approvals: { label: 'Approvals', description: 'Review and approve publish requests', group: 'technical' },
   push: { label: 'Push notifications', description: 'Send notifications to the mobile app', group: 'technical', warning: 'Reaches every installed app' },
@@ -31,7 +35,7 @@ export const PERMISSION_INFO: Record<PermissionKey, PermissionInfo> = {
 
 /** Used when a user has no explicit list: admins do content work, editors edit screen content. */
 export const defaultPermissions = (role: Role | string): PermissionKey[] =>
-  role === 'super_admin' ? [...PERMISSION_KEYS] : role === 'editor' ? ['screens'] : ['content', 'media', 'master', 'submissions'];
+  role === 'super_admin' ? [...PERMISSION_KEYS] : role === 'editor' ? ['screens'] : role === 'restaurant' ? ['orders', 'menu'] : ['content', 'media', 'master', 'submissions'];
 
 export function sanitizePermissions(input: unknown): PermissionKey[] {
   const arr = Array.isArray(input) ? input : [];

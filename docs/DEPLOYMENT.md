@@ -62,6 +62,11 @@ Default: local disk (`UPLOAD_DIR`, served at `/uploads`, resized at `/api/v1/img
 ## Animations
 No setup or keys are needed. The website adds about 4 KB of script; Lottie (about 150 KB) loads only on pages that contain a Lottie section. Lottie animations must be reachable over https and are fetched by the visitor's browser or phone from the address you enter, so host them somewhere you trust. If a page ever feels slow on old phones, switch the preset to Subtle or Off, or turn the Animations feature off in Features & keys.
 
+## KK Shop
+- Run `npm run db:postgres:deploy -w @cms/api` to apply migration `0003_shop` on PostgreSQL.
+- Set the SMS gateway in Features & keys before launch. In production a missing gateway makes login return 503 on purpose.
+- Order and OTP rate limits are in memory like the other limits (see below).
+- Customers poll order status every 8 seconds. Staff board polls too. Expect load to scale with open orders.
 ## Known limits
 - Login lockout, form and event rate limits are in memory: with several API instances each keeps its own counts (use Redis or a gateway rate limiter).
 - Dashboard tokens are in localStorage. Cookies would be stronger but need API and dashboard on the same site.

@@ -7,6 +7,11 @@ export function safeUrl(u?: string | null): string | null {
 
 export function resolveHref(type: string | undefined, value: string | undefined, homeKey?: string): string | null {
   if (!type || type === 'none' || !value) return null;
+  // "shop:restaurants?cuisine=Pizza" and "shop:restaurant/<slug>" point at the storefront pages (same text the mobile app uses)
+  if (type === 'navigate' && value.startsWith('shop:')) {
+    const m = value.slice(5).match(/^(restaurants|restaurant|cart|orders|account|search)((?:\/[\w-]+)?(?:\?[\w%=&.+-]*)?)$/);
+    return m ? `/${m[1]}${m[2]}` : null;
+  }
   if (type === 'navigate') return value === homeKey ? '/' : `/${encodeURIComponent(value)}`;
   return safeUrl(value);
 }

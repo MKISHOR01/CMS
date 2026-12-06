@@ -48,6 +48,14 @@ Admin routes need a signed-in user holding the listed tab permission (`media, ma
 - `/logs?page&pageSize&level&type&search` GET; POST `/logs/cleanup`; DELETE `/logs`
 - POST `/uploads` multipart field `file` (png/jpg/gif/webp, 5 MB) [admin, editor] returns `{url}`; files served at `/uploads/*`.
 
+## KK Shop (`/shop`, customer JWT unless noted; `shop` feature must be on, else 404)
+- Public: `GET /shop/config`, `/shop/restaurants` (q, cuisine, veg, minRating, sort=rating|eta|cost|distance, lat, lng, page, pageSize), `/shop/restaurants/:slug`, `/shop/search?q=`, `/shop/cuisines`.
+- Login: `POST /shop/auth/otp {phone}`, `POST /shop/auth/verify {phone, code, name?}` returns `{token, customer}`.
+- Customer: `GET|PATCH /shop/me`, `GET|POST /shop/addresses`, `PATCH|DELETE /shop/addresses/:id`, `POST /shop/quote`, `POST /shop/orders`, `GET /shop/orders`, `GET /shop/orders/:id`, `POST /shop/orders/:id/cancel` (only while `placed`), `POST /shop/logout-all`.
+- Staff (`/shop-admin`, staff JWT): `restaurants`, `restaurants/:id/menu`, `categories`, `items`, `cuisines`, `orders`, `orders/:id/status`, `stats`, `customers`. Role `restaurant` sees only its own restaurant (others answer 404).
+- Settings: `PUT /settings/commerce` (super admin).
+- Amounts are integer paise. Quote and order bodies carry only item ids, quantities and chosen option names.
+
 ## Example
 ```bash
 curl localhost:4000/api/v1/public/screens/home

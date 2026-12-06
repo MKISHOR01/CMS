@@ -10,6 +10,7 @@ export interface Ctx { app: NestExpressApplication; http: () => ReturnType<typeo
 export async function boot(): Promise<Ctx> {
   const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = mod.createNestApplication<NestExpressApplication>();
+  app.set('trust proxy', true); // lets tests present different client addresses with X-Forwarded-For
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   await app.init();

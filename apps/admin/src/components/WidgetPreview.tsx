@@ -5,6 +5,7 @@ import { resolveHref, safeUrl, videoEmbed } from '@/lib/links';
 import FormWidget from './FormWidget';
 import Pic from './Pic';
 import LottieBox from './LottieBox';
+import RestaurantCard from './shop/RestaurantCard';
 import { CountUp, Typewriter } from './TextFx';
 import { api } from '@/lib/api';
 
@@ -284,6 +285,26 @@ export default function WidgetPreview({ w, theme, bp, site, homeKey, fx }: Props
         </div>;
       case 'lottie':
         return <div style={{ ...box, height: undefined }}><LottieBox url={p.url} loop={p.loop !== false} autoplay={p.autoplay !== false} speed={p.speed} label={p.label} height={rule.height ?? s.height} /></div>;
+      case 'restaurants':
+        if (!items.length) return site ? null : <Empty label="Restaurants appear here once some are added" />;
+        return withHeading(p.layout === 'rail'
+          ? <div style={{ display: 'flex', gap: theme.spacing, overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: 6 }}>
+              {items.map((r, i) => <div key={r.id} style={{ flex: '0 0 260px', scrollSnapAlign: 'start', '--i': i } as CSSProperties}><RestaurantCard r={r} theme={theme} /></div>)}
+            </div>
+          : columns(items.map((r) => <RestaurantCard key={r.id} r={r} theme={theme} />)));
+      case 'cuisines':
+        if (!items.length) return site ? null : <Empty label="Cuisines appear here once some are added" />;
+        return withHeading(
+          <div style={{ display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 6 }}>
+            {items.map((c, i) => (
+              <a key={i} href={`/restaurants?cuisine=${encodeURIComponent(c.cuisine ?? c.title)}`} className="cms-st" style={{ flex: '0 0 auto', width: 84, textAlign: 'center', color: theme.text, textDecoration: 'none', '--i': i } as CSSProperties}>
+                <div style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: '#e2e8f0', display: 'grid', placeItems: 'center' }}>
+                  {c.image ? <Pic src={c.image} alt={c.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 28 }}>🍽️</span>}
+                </div>
+                <div style={{ fontSize: 13, marginTop: 6 }}>{c.title}</div>
+              </a>
+            ))}
+          </div>);
       case 'spacer': return <div style={{ height: p.height ?? 16 }} />;
       case 'divider': return <hr style={{ border: 0, borderTop: '1px solid #0002', margin: s.margin ?? 8 }} />;
       default: return site ? null : <Empty label={`Unknown widget: ${w.type}`} />;

@@ -116,6 +116,19 @@ A **super admin** can open everything. Everyone else only sees the tabs a super 
 
 New **admin** users start with Page content, Media library, Master data and Form entries only. New **editor** users start with Screens. Existing users keep these defaults until a super admin edits their access.
 
+## KK Shop (food ordering)
+A Swiggy-style marketplace built on the CMS: restaurants, menus with options, cart, checkout, order tracking, in the website and the mobile app. Brand "KK Shop", currency ₹, **cash on delivery only**.
+```bash
+npm run db:push -w @cms/api        # creates the shop tables
+npm run db:seed:shop -w @cms/api   # demo cuisines, 8 restaurants, a restaurant login, a KK Shop home page
+```
+- **Customers** log in with a phone number and a 6-digit code. Set the SMS gateway in Features & keys, "SMS gateway" (URL, auth header, body template). Without it the code is written to Logs in development (message `sms.not_sent`) and login returns 503 in production.
+- **Restaurant staff** get the `restaurant` role. The Users page links them to one restaurant. They see only Orders and Menu, for that restaurant.
+- **Super admin** controls shop settings (delivery fees, tax, tips, COD cap, timezone) in Shop settings, and the on/off switch in Features & keys ("Shop").
+- The seed switches the home page to the new `kk-home` screen, sets the site name to "KK Shop" and the primary colour to orange. The previous values are saved in the `shopSeed` setting. To go back: Site settings, set the home screen to `home`.
+- Demo logins: restaurant `biryani@kkshop.local` / `ChangeMe123!` (change it). Super admin is unchanged.
+- Not built yet: online payments, delivery-partner app, live map tracking, reviews, coupons, customer push on status change. See AGENTS.md "KK Shop".
+
 ## Tests
 
 ```bash
@@ -129,6 +142,7 @@ Covers login limits, token rotation, password reset, two-step login, the permiss
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/API.md](docs/API.md)
 - [docs/ADDING_A_WIDGET.md](docs/ADDING_A_WIDGET.md)
+- [docs/SHOP.md](docs/SHOP.md): KK Shop rules, API and how to add a payment gateway
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): PostgreSQL, Docker, email, S3, push, security checklist
 
 ## Verified

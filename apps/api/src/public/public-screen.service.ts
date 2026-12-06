@@ -5,12 +5,13 @@ import { SettingsService } from '../settings/settings.service';
 import { FeaturesService } from '../features/features.service';
 import { DataSourcesService } from '../datasources/datasources.service';
 import { MasterService } from '../master/master.service';
+import { CatalogService } from '../shop/catalog.service';
 import { buildSnapshot, parseJson, widgetToDto } from '../common/json';
 
 /** Turns a stored snapshot (or the current draft) into what visitors receive. */
 @Injectable()
 export class PublicScreenService {
-  constructor(private prisma: PrismaService, private settings: SettingsService, private ds: DataSourcesService, private master: MasterService, private features: FeaturesService) {}
+  constructor(private prisma: PrismaService, private settings: SettingsService, private ds: DataSourcesService, private master: MasterService, private features: FeaturesService, private catalog: CatalogService) {}
 
   /** Requested language if it is enabled, otherwise the default. */
   async resolveLang(requested?: string) {
@@ -38,6 +39,10 @@ export class PublicScreenService {
                   image: r[props.imageKey || 'image'], actionType: 'none',
                 }));
               }
+            }
+            if (w.type === 'restaurants' || w.type === 'cuisines') {
+              if (!flags.shop) return null;
+              props.items = await this.catalog.widgetItems(w.type, props);
             }
             if (w.type === 'form') {
               if (!flags.forms) return null;

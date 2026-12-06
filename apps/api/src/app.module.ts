@@ -16,13 +16,14 @@ import { IntegrationsModule } from './integrations/integrations.service';
 import { FeaturesModule } from './features/features.module';
 import { StorageModule } from './storage/storage.service';
 import { BootstrapModule } from './common/bootstrap.service';
+import { ShopModule } from './shop/shop.module';
 import { MasterModule } from './master/master.module';
 import { FormsModule } from './forms/forms.module';
 import { PublicModule } from './public/public.module';
 import { UploadsController } from './uploads/uploads.controller';
 
 @Module({
-  imports: [PrismaModule, LogsModule, IntegrationsModule, FeaturesModule, MailModule, StorageModule, BootstrapModule, SettingsModule, DataSourcesModule, AuthModule, UsersModule, ScreensModule, FormsModule, MasterModule, AnalyticsModule, PushModule, PublicModule],
+  imports: [PrismaModule, LogsModule, IntegrationsModule, FeaturesModule, MailModule, StorageModule, BootstrapModule, SettingsModule, DataSourcesModule, AuthModule, UsersModule, ScreensModule, FormsModule, ShopModule, MasterModule, AnalyticsModule, PushModule, PublicModule],
   controllers: [UploadsController],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },

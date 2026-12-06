@@ -20,6 +20,9 @@ model User {
   permissions  String?
   // bumping this invalidates every token issued before (password change/reset, 2FA change, logout everywhere)
   tokenVersion  Int      @default(0)
+  // restaurant staff (role "restaurant") only ever see this restaurant's orders and menu
+  restaurantId  String?
+  restaurant    Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
   totpSecret    String? // AES-GCM encrypted
   totpEnabled   Boolean  @default(false)
   recoveryCodes String? // JSON array of sha256 hashes of unused codes
@@ -271,4 +274,152 @@ model Log {
 
   @@index([createdAt])
   @@index([level])
+}
+
+// ============================ KK Shop (food ordering) ============================
+// All money is in paise (integer). See packages/shared/src/shop.ts.
+
+model Cuisine {
+  id    String  @id @default(cuid())
+  name  String  @unique
+  image String?
+  sort  Int     @default(0)
+}
+
+model Restaurant {
+  id               String         @id @default(cuid())
+  slug             String         @unique
+  name             String
+  description      String?
+  image            String?
+  cuisines         String         @default("[]") // JSON array of cuisine names
+  isVeg            Boolean        @default(false)
+  address          String         @default("")
+  city             String         @default("")
+  lat              Float?
+  lng              Float?
+  phone            String?
+  openingHours     String         @default("{}") // OpeningHours JSON (shared/shop.ts)
+  prepMinutes      Int            @default(25)
+  costForTwo       Int            @default(0)
+  minOrder         Int            @default(0)
+  deliveryRadiusKm Float          @default(8)
+  active           Boolean        @default(true) // listed on the site
+  acceptingOrders  Boolean        @default(true) // staff can pause new orders
+  rating           Float          @default(0)
+  ratingCount      Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  categories       MenuCategory[]
+  items            MenuItem[]
+  orders           Order[]
+  staff            User[]
+
+  @@index([active])
+}
+
+model MenuCategory {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  sort         Int        @default(0)
+  items        MenuItem[]
+
+  @@index([restaurantId, sort])
+}
+
+model MenuItem {
+  id           String       @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId   String
+  category     MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+  image        String?
+  price        Int
+  isVeg        Boolean      @default(true)
+  available    Boolean      @default(true)
+  bestseller   Boolean      @default(false)
+  sort         Int          @default(0)
+  options      String       @default("[]") // OptionGroup[] JSON
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([restaurantId])
+  @@index([categoryId, sort])
+}
+
+model Customer {
+  id           String    @id @default(cuid())
+  phone        String    @unique // +91XXXXXXXXXX
+  name         String?
+  email        String?
+  tokenVersion Int       @default(0)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+  addresses    Address[]
+  orders       Order[]
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String   @default("Home")
+  line1      String
+  line2      String?
+  landmark   String?
+  city       String
+  pincode    String
+  lat        Float?
+  lng        Float?
+  phone      String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+}
+
+// One-time login codes. Only a hash is stored.
+model OtpCode {
+  id        String    @id @default(cuid())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model Order {
+  id            String     @id @default(cuid())
+  number        String     @unique // KK250602-4821
+  customerId    String
+  customer      Customer   @relation(fields: [customerId], references: [id])
+  restaurantId  String
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id])
+  status        String     @default("placed")
+  items         String // OrderItemSnapshot[] JSON: what was ordered, at the prices charged
+  subtotal      Int
+  deliveryFee   Int
+  tax           Int
+  tip           Int        @default(0)
+  total         Int
+  paymentMethod String     @default("cod")
+  paymentStatus String     @default("pending") // pending | paid | failed | refunded
+  address       String // address snapshot JSON: later edits to the saved address never change a placed order
+  note          String?
+  cancelReason  String?
+  etaMinutes    Int?
+  history       String     @default("[]") // [{status, at, by, reason?}]
+  placedAt      DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([customerId, placedAt])
+  @@index([restaurantId, status, placedAt])
+  @@index([status])
 }

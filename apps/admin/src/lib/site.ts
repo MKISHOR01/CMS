@@ -34,3 +34,11 @@ export async function getPreview(token: string, lang = chosenLang()): Promise<Pu
     return r.ok ? r.json() : null;
   } catch { return null; }
 }
+
+/** Public shop data, rendered on the server so restaurants and menus can be found by search engines. */
+export async function getShop<T>(path: string): Promise<T | null> {
+  try {
+    const r = await fetch(`${BASE}/shop${path}`, { next: { revalidate: 15 } });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch { return null; }
+}
