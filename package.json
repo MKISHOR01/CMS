@@ -1,0 +1,19 @@
+{
+  "name": "cms",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/admin"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @cms/shared",
+    "dev:api": "npm run start:dev -w @cms/api",
+    "dev:admin": "npm run dev -w @cms/admin",
+    "dev:mobile": "cd apps/mobile && npx expo start",
+    "db:setup": "npm run db:push -w @cms/api && npm run db:seed -w @cms/api",
+    "build": "npm run build:shared && npm run build -w @cms/api && npm run build -w @cms/admin",
+    "typecheck": "npm run build:shared && npx tsc -p apps/api --noEmit && npx tsc -p apps/admin --noEmit && npx tsc -p apps/mobile --noEmit",
+    "test": "npm run build:shared && npm test -w @cms/api"
+  }
+}

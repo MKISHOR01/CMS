@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "CMS App",
+    "slug": "cms-app",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {},
+    "plugins": [
+      "expo-notifications"
+    ]
+  }
+}

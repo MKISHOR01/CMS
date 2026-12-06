@@ -1,0 +1,41 @@
+# Production-like stack: PostgreSQL + API + website/admin.
+#   cp .env.docker.example .env.docker   (edit it), then:  docker compose --env-file .env.docker up --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.docker}
+      POSTGRES_DB: cms
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U cms"], interval: 5s, timeout: 5s, retries: 10 }
+
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: .env.docker
+    environment:
+      DATABASE_URL: postgresql://cms:${POSTGRES_PASSWORD}@db:5432/cms
+      NODE_ENV: production
+      TRUST_PROXY: "1"
+    volumes: [uploads:/data/uploads]
+    ports: ["4000:4000"]
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?set PUBLIC_API_URL, e.g. https://api.example.com/api/v1}
+        NEXT_PUBLIC_ADMIN_PATH: ${ADMIN_PATH:-cms-admin}
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:4000/api/v1
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
+  uploads:

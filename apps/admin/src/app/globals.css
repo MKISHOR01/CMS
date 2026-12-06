@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800; }
+  .btn { @apply inline-flex items-center justify-center gap-1 rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-700; }
+  .btn-danger { @apply inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900; }
+  .label { @apply mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400; }
+  .th { @apply px-3 py-2 text-left text-xs font-semibold uppercase text-slate-500; }
+  .td { @apply px-3 py-2 text-sm; }
+}
+body { @apply bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100; }
+
+/* ---- Public site: per-breakpoint widget values (breakpoints match packages/shared BREAKPOINTS) ---- */
+.w-box { height: var(--h-m, auto); }
+.w-grid { grid-template-columns: repeat(var(--c-m, 2), minmax(0, 1fr)); }
+@media (min-width: 768px) {
+  .w-box { height: var(--h-t, auto); }
+  .w-grid { grid-template-columns: repeat(var(--c-t, 2), minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .w-box { height: var(--h-d, auto); }
+  .w-grid { grid-template-columns: repeat(var(--c-d, 2), minmax(0, 1fr)); }
+}
+@media (max-width: 767px) { .hide-m { display: none !important; } }
+@media (min-width: 768px) and (max-width: 1099px) { .hide-t { display: none !important; } }
+@media (min-width: 1100px) { .hide-d { display: none !important; } }
+
+/* Form fields: half-width fields become full width on small screens */
+@media (max-width: 639px) { .fw-half { grid-column: span 2 !important; } }

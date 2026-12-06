@@ -1,0 +1,42 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+        working-directory: apps/api
+      - name: Typecheck API, admin and shared
+        run: |
+          npm run build:shared
+          npx tsc -p apps/api --noEmit
+          npx tsc -p apps/admin --noEmit
+      - name: API tests (permissions, auth, forms, content, media, analytics, push)
+        run: npm test
+      - name: PostgreSQL schema is valid and in sync
+        run: |
+          npm run db:postgres:validate -w @cms/api
+          git diff --exit-code apps/api/prisma/postgres/schema.prisma
+      - name: Build API and website
+        run: |
+          npm run build -w @cms/api
+          npm run build -w @cms/admin
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-workspaces --legacy-peer-deps
+        working-directory: apps/mobile
+      - run: npx tsc --noEmit
+        working-directory: apps/mobile

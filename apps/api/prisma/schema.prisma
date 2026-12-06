@@ -1,0 +1,271 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// JSON is stored as String (SQLite-compatible). Use helpers in src/common/json.ts.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("editor") // super_admin | admin | editor
+  active       Boolean  @default(true)
+  // JSON array of tab keys; null = role defaults (see shared/permissions.ts)
+  permissions  String?
+  // bumping this invalidates every token issued before (password change/reset, 2FA change, logout everywhere)
+  tokenVersion  Int      @default(0)
+  totpSecret    String? // AES-GCM encrypted
+  totpEnabled   Boolean  @default(false)
+  recoveryCodes String? // JSON array of sha256 hashes of unused codes
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sessions      RefreshSession[]
+  resets        PasswordReset[]
+}
+
+// One row per refresh token. Rotated on every refresh; reuse of a revoked one revokes the whole family.
+model RefreshSession {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Screen {
+  id               String          @id @default(cuid())
+  key              String          @unique
+  name             String
+  title            String          @default("")
+  background       String?
+  showInNav        Boolean         @default(false)
+  navIcon          String?
+  navOrder         Int             @default(0)
+  publishedVersion Int?
+  translations     String          @default("{}") // { lang: { name, title } }
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  widgets          Widget[]
+  versions         ScreenVersion[]
+  previewTokens    PreviewToken[]
+  publishRequests  PublishRequest[]
+}
+
+model Widget {
+  id           String   @id @default(cuid())
+  screenId     String
+  screen       Screen   @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  type         String
+  name         String?
+  order        Int      @default(0)
+  visible      Boolean  @default(true)
+  props        String   @default("{}")
+  style        String   @default("{}")
+  responsive   String   @default("{}")
+  dataSourceId String?
+  startAt      DateTime? // shown from this moment (UTC); null = no start limit
+  endAt        DateTime? // hidden after this moment; null = no end limit
+  translations String   @default("{}") // { lang: { ...content props } }
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([screenId, order])
+}
+
+model ScreenVersion {
+  id        String   @id @default(cuid())
+  screenId  String
+  screen    Screen   @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  String
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@unique([screenId, version])
+}
+
+model DataSource {
+  id         String   @id @default(cuid())
+  name       String
+  url        String
+  method     String   @default("GET")
+  headers    String   @default("{}")
+  dataPath   String?  // dot path to array in response, e.g. "data.items"
+  ttlSeconds Int      @default(60)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Form {
+  id             String           @id @default(cuid())
+  key            String           @unique
+  name           String
+  description    String?
+  submitLabel    String           @default("Submit")
+  successMessage String           @default("Thank you! Your response has been received.")
+  enabled        Boolean          @default(true)
+  notifyEmails   String? // comma separated
+  webhookUrl     String?
+  webhookSecret  String? // signs the webhook body (HMAC SHA-256)
+  fields         String           @default("[]")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  submissions    FormSubmission[]
+}
+
+// Stores only the configured fields (JSON string). No IP or user agent is kept, by design.
+model FormSubmission {
+  id        String   @id @default(cuid())
+  formId    String
+  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  data      String
+  status    String   @default("new") // new | read | done
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([formId, createdAt])
+}
+
+// Master data: super admin defines the type + fields; admins manage the records.
+model MasterType {
+  id          String         @id @default(cuid())
+  key         String         @unique
+  name        String
+  description String?
+  fields      String         @default("[]")
+  labelField  String         @default("")
+  isPublic    Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  records     MasterRecord[]
+}
+
+model MasterRecord {
+  id        String     @id @default(cuid())
+  typeId    String
+  type      MasterType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  data      String
+  sortOrder Int        @default(0)
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([typeId, sortOrder])
+}
+
+// Every uploaded image is listed here so it can be reused from the media library.
+model MediaFile {
+  id           String   @id @default(cuid())
+  filename     String   @unique
+  originalName String
+  mime         String
+  size         Int
+  width        Int?
+  height       Int?
+  alt          String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model PreviewToken {
+  id        String   @id @default(cuid())
+  screenId  String
+  screen    Screen   @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdBy String?
+  createdAt DateTime @default(now())
+}
+
+// A frozen copy of the draft that a reviewer approves, so what they approve is exactly what goes live.
+model PublishRequest {
+  id          String    @id @default(cuid())
+  screenId    String
+  screen      Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  snapshot    String
+  note        String?
+  status      String    @default("pending") // pending | approved | rejected | cancelled
+  requestedBy String
+  reviewedBy  String?
+  reviewNote  String?
+  createdAt   DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  @@index([status, createdAt])
+}
+
+// Aggregated counters only: no IPs, no user ids.
+model AnalyticsDaily {
+  id       String @id @default(cuid())
+  day      String // YYYY-MM-DD (UTC)
+  type     String // view | click
+  platform String // web | mobile
+  screenKey String
+  widgetId String @default("")
+  label    String @default("")
+  count    Int    @default(0)
+
+  @@unique([day, type, platform, screenKey, widgetId, label])
+  @@index([day])
+}
+
+model DeviceToken {
+  id         String   @id @default(cuid())
+  token      String   @unique
+  platform   String   @default("unknown")
+  lang       String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+}
+
+model PushMessage {
+  id         String   @id @default(cuid())
+  title      String
+  body       String
+  screenKey  String?
+  lang       String?
+  sentBy     String
+  recipients Int      @default(0)
+  failed     Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Log {
+  id        String   @id @default(cuid())
+  level     String
+  type      String // audit | request | system
+  action    String
+  userEmail String?
+  message   String
+  meta      String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([level])
+}

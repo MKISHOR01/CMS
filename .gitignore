@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.expo
+*.db
+*.db-journal
+.env
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep

@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.next
+**/.expo
+.git
+apps/mobile
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+apps/api/test
+apps/api/uploads
+docs
+*.md
+.env
+.env.*
