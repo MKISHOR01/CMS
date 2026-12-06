@@ -96,8 +96,8 @@ describe('draft preview links', () => {
 });
 
 describe('approval workflow', () => {
-  beforeAll(async () => { await c.http().put(`${V}/settings/site`).set(S()).send({ requireApproval: true }).expect(200); });
-  afterAll(async () => { await c.http().put(`${V}/settings/site`).set(S()).send({ requireApproval: false }); });
+  beforeAll(async () => { await c.http().put(`${V}/features`).set(S()).send({ features: { approvals: true } }).expect(200); });
+  afterAll(async () => { await c.http().put(`${V}/features`).set(S()).send({ features: { approvals: false } }); });
 
   it('blocks direct publishing, publishes exactly the approved snapshot, and keeps a record', async () => {
     const editor = await makeUser(c, 'editor', ['screens']);
@@ -140,13 +140,13 @@ describe('approval workflow', () => {
 });
 
 describe('site settings validation', () => {
-  it('keeps the main language first, rejects bad codes, and only accepts a real boolean for approval', async () => {
+  it('keeps the main language first and rejects bad codes', async () => {
     const put = (b: any) => c.http().put(`${V}/settings/site`).set(S()).send(b);
     expect((await put({ languages: ['en', 'Hindi!'] })).status).toBe(400);
     expect((await put({ defaultLanguage: 'EN' })).status).toBe(400);
     const r = await put({ languages: ['hi', 'en', 'hi', 'fr'], defaultLanguage: 'en' }).expect(200);
     expect(r.body.languages).toEqual(['en', 'hi', 'fr']);
-    expect((await put({ requireApproval: 'yes' })).body.requireApproval).toBe(false);
+    expect((await put({ requireApproval: true })).body.requireApproval).toBeUndefined(); // moved to the Features screen
     await put({ languages: ['en'], defaultLanguage: 'en' }).expect(200);
   });
 });

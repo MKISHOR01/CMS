@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PERMISSION_INFO, PermissionKey } from '@cms/shared';
 import { api } from '@/lib/api';
-import { can, useMe } from '@/lib/auth';
+import { can, useMe, useRuntime } from '@/lib/auth';
 import { adminHref } from '@/lib/paths';
 
 const TABS: { key: PermissionKey; href: string; title: string; text: string }[] = [
@@ -25,13 +25,14 @@ const TABS: { key: PermissionKey; href: string; title: string; text: string }[] 
 
 export default function Dashboard() {
   const me = useMe();
+  const { features } = useRuntime();
   const [fresh, setFresh] = useState(0);
   const [waiting, setWaiting] = useState(0);
   useEffect(() => {
-    if (can(me, 'submissions')) api('/forms').then((r: any[]) => setFresh(r.reduce((n, f) => n + (f.newSubmissions ?? 0), 0))).catch(() => undefined);
-    if (can(me, 'approvals')) api('/approvals?status=pending').then((r: any[]) => setWaiting(r.length)).catch(() => undefined);
+    if (can(me, 'submissions', features)) api('/forms').then((r: any[]) => setFresh(r.reduce((n, f) => n + (f.newSubmissions ?? 0), 0))).catch(() => undefined);
+    if (can(me, 'approvals', features)) api('/approvals?status=pending').then((r: any[]) => setWaiting(r.length)).catch(() => undefined);
   }, [me]);
-  const mine = TABS.filter((t) => can(me, t.key));
+  const mine = TABS.filter((t) => can(me, t.key, features));
   return (
     <div className="space-y-4">
       <div>

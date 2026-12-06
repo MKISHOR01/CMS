@@ -1,12 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Breakpoint, DEFAULT_SITE, DEFAULT_THEME, LANGUAGE_NAMES, SiteSettings, Theme, WIDGET_CATALOG, WidgetDto, contentFields } from '@cms/shared';
+import { Breakpoint, DEFAULT_THEME, LANGUAGE_NAMES, Theme, WIDGET_CATALOG, WidgetDto, contentFields } from '@cms/shared';
 import { api } from '@/lib/api';
 import { Form } from '@/components/FieldEditor';
-import WidgetPreview from '@/components/WidgetPreview';
+import AnimatedPreview from '@/components/AnimatedPreview';
 import PublishBar from '@/components/PublishBar';
 import { fromLocalInput, toLocalInput } from '@/lib/dates';
+import { useRuntime } from '@/lib/auth';
 
 const WIDTH: Record<Breakpoint, number> = { mobile: 375, tablet: 768, desktop: 1100 };
 
@@ -22,7 +23,7 @@ export default function ContentEditor() {
   const [bp, setBp] = useState<Breakpoint>('mobile');
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [site, setSite] = useState<SiteSettings>(DEFAULT_SITE);
+  const { site, features } = useRuntime();
   const [lang, setLang] = useState(''); // '' = the default language
 
   const load = useCallback(async () => {
@@ -34,7 +35,6 @@ export default function ContentEditor() {
     load();
     api('/settings/theme').then(setTheme);
     api('/forms').then(setForms).catch(() => setForms([]));
-    api('/settings/site').then(setSite);
   }, [load]);
 
   const flash = (text: string, ok = true) => { setMsg({ text, ok }); setTimeout(() => setMsg(null), 5000); };
@@ -104,7 +104,7 @@ export default function ContentEditor() {
             <div className="mx-auto space-y-3 p-3" style={{ width: WIDTH[bp], maxWidth: '100%', background: screen.background || theme.background }}>
               {widgets.filter((w) => w.visible).map((w) => (
                 <div key={w.id} onClick={() => setSel(w.id)} className={`cursor-pointer ${sel === w.id ? 'outline outline-2 outline-offset-2 outline-indigo-500' : ''}`}>
-                  <WidgetPreview w={w.type === 'form' ? { ...w, props: { ...w.props, form: forms.find((f) => f.key === w.props.formKey) } } as any : w} theme={theme} bp={bp} />
+                  <AnimatedPreview w={w.type === 'form' ? { ...w, props: { ...w.props, form: forms.find((f) => f.key === w.props.formKey) } } as any : w} theme={theme} bp={bp} />
                 </div>
               ))}
             </div>
@@ -136,7 +136,7 @@ export default function ContentEditor() {
                 : lang
                   ? <Form fields={fields} values={current.translations?.[lang] ?? {}} onChange={(v) => edit({ translations: { ...(current.translations ?? {}), [lang]: v } })} />
                   : <Form fields={fields} values={current.props} onChange={(props) => edit({ props })} />}
-              <details className="rounded-lg border border-slate-200 p-2 text-sm dark:border-slate-700" open={!!(current.startAt || current.endAt)}>
+              {features.scheduling && <details className="rounded-lg border border-slate-200 p-2 text-sm dark:border-slate-700" open={!!(current.startAt || current.endAt)}>
                 <summary className="cursor-pointer font-medium">Schedule {(current.startAt || current.endAt) && '🕒'}</summary>
                 <div className="mt-2 space-y-2">
                   <p className="text-xs text-slate-500">Show this section only between these times (your local time). Leave empty for no limit.</p>
@@ -144,7 +144,7 @@ export default function ContentEditor() {
                   <div><label className="label">Hide after</label><input className="input" type="datetime-local" value={toLocalInput(current.endAt)} onChange={(e) => edit({ endAt: fromLocalInput(e.target.value) })} /></div>
                   {(current.startAt || current.endAt) && <button className="btn-ghost" onClick={() => edit({ startAt: null, endAt: null })}>Clear schedule</button>}
                 </div>
-              </details>
+              </details>}
             </>
           )}
         </div>

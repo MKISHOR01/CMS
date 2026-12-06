@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LANGUAGE_NAMES } from '@cms/shared';
 import { api } from '@/lib/api';
+import { useRuntime } from '@/lib/auth';
 import { fmt } from '@/lib/dates';
 
 export default function Push() {
   const [stats, setStats] = useState<any>(null);
   const [screens, setScreens] = useState<any[]>([]);
-  const [langs, setLangs] = useState<string[]>([]);
+  const langs = useRuntime().site.languages;
   const [f, setF] = useState({ title: '', body: '', screenKey: '', lang: '' });
   const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -15,7 +16,6 @@ export default function Push() {
   useEffect(() => {
     load();
     api('/screens').then((r: any[]) => setScreens(r.filter((s) => s.publishedVersion)));
-    api('/settings/site').then((s) => setLangs(s.languages));
   }, [load]);
 
   const targets = f.lang ? (stats?.languages.find((l: any) => l.lang === f.lang)?.count ?? 0) : (stats?.devices ?? 0);

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_LOG_SETTINGS, DEFAULT_SITE, FieldDef, LANGUAGE_NAMES, LogSettings, SiteSettings } from '@cms/shared';
 import { api } from '@/lib/api';
+import { useRuntime } from '@/lib/auth';
 import { Form } from '@/components/FieldEditor';
 
 const FIELDS: FieldDef[] = [
@@ -20,6 +21,7 @@ const SITE_FIELDS: FieldDef[] = [
 ];
 
 export default function Settings() {
+  const { features } = useRuntime();
   const [site, setSite] = useState<SiteSettings>(DEFAULT_SITE);
   useEffect(() => { api('/settings/site').then(setSite); }, []);
   async function saveSite() {
@@ -38,6 +40,7 @@ export default function Settings() {
       <div className="card max-w-xl space-y-3">
         <h2 className="font-medium">Website</h2>
         <Form fields={SITE_FIELDS} values={site as any} onChange={(v) => setSite(v as SiteSettings)} />
+        {!features.languages && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-slate-700 dark:text-amber-300">Multiple languages is switched off, so visitors only see the main language. Your choices below are kept. Turn it on in Features & keys.</p>}
         <div className="space-y-2">
           <div className="label">Languages offered to visitors</div>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -53,10 +56,6 @@ export default function Settings() {
               {Object.entries(LANGUAGE_NAMES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
           <p className="text-xs text-slate-500">Visitors see a language switcher when more than one is on. Turning a language off keeps its translations but hides them.</p>
         </div>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={site.requireApproval} onChange={(e) => setSite({ ...site, requireApproval: e.target.checked })} />
-          <span><b>Require approval before publishing</b><span className="block text-xs text-slate-500">People without the Approvals tab send a request instead of publishing. Super admins and approvers still publish directly.</span></span>
-        </label>
         <button className="btn" onClick={saveSite}>Save site</button>
       </div>
       <div className="card max-w-xl space-y-3">

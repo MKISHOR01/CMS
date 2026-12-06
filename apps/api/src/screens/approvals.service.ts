@@ -1,7 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SettingsService } from '../settings/settings.service';
+import { FeaturesService } from '../features/features.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 import { effectivePermissions } from '@cms/shared';
 import { parseJson } from '../common/json';
 import { ScreensService } from './screens.service';
@@ -9,12 +10,12 @@ import { ScreensService } from './screens.service';
 /** Optional review step: with "require approval" on, only approvers publish directly; everyone else sends a request. */
 @Injectable()
 export class ApprovalsService {
-  constructor(private prisma: PrismaService, private settings: SettingsService, private screens: ScreensService, private mail: MailService) {}
+  constructor(private prisma: PrismaService, private features: FeaturesService, private screens: ScreensService, private mail: MailService, private integrations: IntegrationsService) {}
 
   isApprover(user: { role: string; permissions?: string[] }) { return user.role === 'super_admin' || !!user.permissions?.includes('approvals'); }
 
   async requiresApproval(user: { role: string; permissions?: string[] }) {
-    return (await this.settings.site()).requireApproval && !this.isApprover(user);
+    return (await this.features.isOn('approvals')) && !this.isApprover(user);
   }
 
   async ensureCanPublishDirectly(user: { role: string; permissions?: string[] }) {
@@ -36,7 +37,7 @@ export class ApprovalsService {
     const users = await this.prisma.user.findMany({ where: { active: true } });
     const to = users.filter((u) => u.role === 'super_admin' || effectivePermissions(u.role, u.permissions).includes('approvals')).map((u) => u.email);
     if (!to.length) return;
-    const admin = process.env.ADMIN_URL ?? 'http://localhost:3000/cms-admin';
+    const admin = await this.integrations.url('adminUrl');
     await this.mail.send({ to, subject: `Publish request: ${screenName}`, text: `${by} asked to publish "${screenName}".${note ? `\n\nNote: ${note}` : ''}\n\nReview it: ${admin}/approvals` });
   }
 

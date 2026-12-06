@@ -1,16 +1,17 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Breakpoint, DEFAULT_THEME, DEFAULT_SITE, LANGUAGE_NAMES, SiteSettings, STYLE_FIELDS, Theme, WIDGET_CATALOG, WIDGET_TYPES, WidgetDto, WidgetType, contentFields } from '@cms/shared';
+import { Breakpoint, DEFAULT_THEME, LANGUAGE_NAMES, SiteSettings, STYLE_FIELDS, Theme, WIDGET_CATALOG, WIDGET_TYPES, WidgetDto, WidgetType, contentFields } from '@cms/shared';
 import { api } from '@/lib/api';
-import { useMe } from '@/lib/auth';
+import { useMe, useRuntime } from '@/lib/auth';
 import { Form } from '@/components/FieldEditor';
-import WidgetPreview from '@/components/WidgetPreview';
+import AnimatedPreview from '@/components/AnimatedPreview';
+import AnimationForm from '@/components/AnimationForm';
 import PublishBar from '@/components/PublishBar';
 import { fromLocalInput, toLocalInput } from '@/lib/dates';
 
 const WIDTH: Record<Breakpoint, number> = { mobile: 375, tablet: 768, desktop: 1100 };
-type Tab = 'content' | 'style' | 'responsive' | 'data' | 'schedule' | 'translate';
+type Tab = 'content' | 'style' | 'responsive' | 'data' | 'schedule' | 'translate' | 'animation';
 const KEYS = ['titleKey', 'subtitleKey', 'imageKey'];
 
 const safeParse = (v: any) => { if (v && typeof v === 'object') return v; try { return JSON.parse(v || '{}'); } catch { return {}; } };
@@ -18,6 +19,7 @@ const safeParse = (v: any) => { if (v && typeof v === 'object') return v; try { 
 export default function ScreenEditor() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
+  const runtime = useRuntime();
   const canStructure = me.role !== 'editor';
   const [screen, setScreen] = useState<any>(null);
   const [widgets, setWidgets] = useState<WidgetDto[]>([]);
@@ -26,10 +28,11 @@ export default function ScreenEditor() {
   const [sources, setSources] = useState<any[]>([]);
   const [versions, setVersions] = useState<any[]>([]);
   const [forms, setForms] = useState<any[]>([]);
-  const [site, setSite] = useState<SiteSettings>(DEFAULT_SITE);
-  const [lang, setLang] = useState('');
+  const site: SiteSettings = runtime.site;
+  const [lang, setLang] = useState(() => site.languages.find((l) => l !== site.defaultLanguage) ?? '');
   const [bp, setBp] = useState<Breakpoint>('mobile');
   const [tab, setTab] = useState<Tab>('content');
+  const [plays, setPlays] = useState<Record<string, number>>({}); // per section: how many times Play was pressed
   const [addType, setAddType] = useState<WidgetType>('banner');
   const [msg, setMsg] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -44,7 +47,6 @@ export default function ScreenEditor() {
     api('/settings/theme').then(setTheme);
     api('/datasources').then(setSources).catch(() => setSources([]));
     api('/forms').then(setForms).catch(() => setForms([]));
-    api('/settings/site').then((x: SiteSettings) => { setSite(x); setLang(x.languages.find((l) => l !== x.defaultLanguage) ?? ''); });
   }, [load]);
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 2500); };
@@ -174,7 +176,7 @@ export default function ScreenEditor() {
             <div className="mx-auto space-y-3 p-3" style={{ width: previewWidth, maxWidth: '100%', background: screen.background || theme.background, fontFamily: theme.fontFamily === 'System' ? undefined : theme.fontFamily }}>
               {widgets.filter((w) => w.visible).map((w) => (
                 <div key={w.id} onClick={() => setSel(w.id)} className={`cursor-pointer ${sel === w.id ? 'outline outline-2 outline-offset-2 outline-indigo-500' : ''}`}>
-                  <WidgetPreview w={w.type === 'form' ? { ...w, props: { ...w.props, form: forms.find((f) => f.key === w.props.formKey) } } as any : w} theme={theme} bp={bp} />
+                  <AnimatedPreview w={w.type === 'form' ? { ...w, props: { ...w.props, form: forms.find((f) => f.key === w.props.formKey) } } as any : w} theme={theme} bp={bp} replayKey={plays[w.id]} />
                 </div>
               ))}
               {widgets.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Add a widget to start.</p>}
@@ -188,7 +190,7 @@ export default function ScreenEditor() {
             <>
               <div><label className="label">Widget name (admin only)</label><input className="input" value={current.name ?? ''} onChange={(e) => patchLocal({ name: e.target.value })} /></div>
               <div className="flex flex-wrap gap-1">
-                {(['content', 'style', 'responsive', 'schedule', ...(site.languages.length > 1 ? ['translate'] : []), ...(entry.supportsData ? ['data'] : [])] as Tab[]).map((t) => (
+                {(['content', 'style', 'responsive', ...(runtime.features.scheduling ? ['schedule'] : []), ...(site.languages.length > 1 ? ['translate'] : []), ...(runtime.features.animations ? ['animation'] : []), ...(entry.supportsData && runtime.features.dataSources ? ['data'] : [])] as Tab[]).map((t) => (
                   <button key={t} className={tab === t ? 'btn' : 'btn-ghost'} onClick={() => setTab(t)}>{t}</button>
                 ))}
               </div>
@@ -209,6 +211,13 @@ export default function ScreenEditor() {
                   <p className="text-xs text-slate-500">Anything left empty uses the {LANGUAGE_NAMES[site.defaultLanguage] ?? site.defaultLanguage} text.</p>
                   {lang && <Form fields={contentFields(current.type)} values={current.translations?.[lang] ?? {}} onChange={(v) => patchLocal({ translations: { ...(current.translations ?? {}), [lang]: v } })} />}
                 </div>
+              )}
+              {tab === 'animation' && (
+                <AnimationForm
+                  type={current.type} site={runtime.animations} value={current.style?.animation ?? {}}
+                  onChange={(animation) => { const { animation: _old, ...rest } = current.style ?? {}; patchLocal({ style: Object.keys(animation).length ? { ...rest, animation } : rest }); }}
+                  onPlay={() => setPlays((x) => ({ ...x, [current.id]: (x[current.id] ?? 0) + 1 }))}
+                />
               )}
               {tab === 'style' && <Form fields={STYLE_FIELDS} values={current.style} onChange={(style) => patchLocal({ style })} />}
               {tab === 'responsive' && (

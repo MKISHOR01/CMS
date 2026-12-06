@@ -5,6 +5,8 @@ import { CurrentUser, JwtAuthGuard, Perm, Roles, RolesGuard } from '../common/au
 import { ScreensService } from './screens.service';
 import { ApprovalsService } from './approvals.service';
 import { SettingsService } from '../settings/settings.service';
+import { Feature } from '../features/feature.guard';
+import { IntegrationsService } from '../integrations/integrations.service';
 import { toJson } from '../common/json';
 
 class CreateScreenDto {
@@ -39,7 +41,7 @@ class ReorderDto { @IsArray() @IsString({ each: true }) ids: string[]; }
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Perm('screens')
 export class ScreensController {
-  constructor(private s: ScreensService, private approvals: ApprovalsService, private settings: SettingsService) {}
+  constructor(private s: ScreensService, private approvals: ApprovalsService, private settings: SettingsService, private integrations: IntegrationsService) {}
 
   @Get('screens') @Perm() list() { return this.s.list(); }
   @Get('screens/:id') @Perm('screens', 'content') get(@Param('id') id: string) { return this.s.get(id); }
@@ -69,18 +71,18 @@ export class ScreensController {
   }
 
   /** With "require approval" on, people who cannot publish ask a reviewer instead. */
-  @Post('screens/:id/publish-request') @Perm('screens', 'content') @Roles('admin', 'editor')
+  @Post('screens/:id/publish-request') @Feature('approvals') @Perm('screens', 'content') @Roles('admin', 'editor')
   request(@Param('id') id: string, @Body() b: NoteDto, @CurrentUser() u: any) { return this.approvals.request(id, u, b.note); }
   @Get('screens/:id/publish-requests') @Perm('screens', 'content', 'approvals')
   requests(@Param('id') id: string) { return this.approvals.forScreen(id); }
 
   /** Private link to the unpublished draft (web). Expires; can be revoked. */
-  @Post('screens/:id/preview-link') @Perm('screens', 'content') @Roles('admin', 'editor')
+  @Post('screens/:id/preview-link') @Feature('previewLinks') @Perm('screens', 'content') @Roles('admin', 'editor')
   async previewLink(@Param('id') id: string, @Body() b: PreviewDto, @CurrentUser() u: any) {
     const { token, expiresAt } = await this.s.createPreviewLink(id, b.hours ?? 48, u.email);
-    return { url: `${process.env.WEB_URL ?? 'http://localhost:3000'}/preview/${token}`, expiresAt };
+    return { url: `${await this.integrations.url('webUrl')}/preview/${token}`, expiresAt };
   }
-  @Delete('screens/:id/preview-links') @Perm('screens', 'content') @Roles('admin', 'editor')
+  @Delete('screens/:id/preview-links') @Feature('previewLinks') @Perm('screens', 'content') @Roles('admin', 'editor')
   revokePreview(@Param('id') id: string) { return this.s.revokePreviewLinks(id); }
   @Post('screens/:id/unpublish') @Roles('admin') unpublish(@Param('id') id: string) { return this.s.unpublish(id); }
   @Get('screens/:id/versions') @Perm('screens', 'content') versions(@Param('id') id: string) { return this.s.versions(id); }

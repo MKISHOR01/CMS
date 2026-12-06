@@ -2,12 +2,14 @@ import { BadRequestException, Body, Controller, Get, HttpCode, NotFoundException
 import { FormFieldDef, PublicForm, validateSubmission } from '@cms/shared';
 import { parseJson } from '../common/json';
 import { PrismaService } from '../prisma/prisma.service';
+import { Feature } from '../features/feature.guard';
 import { MasterService } from '../master/master.service';
 import { FormNotifier } from '../forms/forms.notifier';
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 5; // submissions per visitor per form per minute
 
+@Feature('forms')
 @Controller('public/forms')
 export class PublicFormsController {
   private hits = new Map<string, number[]>(); // in-memory limiter; use Redis if you run several API instances

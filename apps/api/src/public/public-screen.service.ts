@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { FormFieldDef, PublicScreen, PublicWidget, applyTranslation, inSchedule } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { FeaturesService } from '../features/features.service';
 import { DataSourcesService } from '../datasources/datasources.service';
 import { MasterService } from '../master/master.service';
 import { buildSnapshot, parseJson, widgetToDto } from '../common/json';
@@ -9,26 +10,27 @@ import { buildSnapshot, parseJson, widgetToDto } from '../common/json';
 /** Turns a stored snapshot (or the current draft) into what visitors receive. */
 @Injectable()
 export class PublicScreenService {
-  constructor(private prisma: PrismaService, private settings: SettingsService, private ds: DataSourcesService, private master: MasterService) {}
+  constructor(private prisma: PrismaService, private settings: SettingsService, private ds: DataSourcesService, private master: MasterService, private features: FeaturesService) {}
 
   /** Requested language if it is enabled, otherwise the default. */
   async resolveLang(requested?: string) {
-    const site = await this.settings.site();
+    const site = await this.settings.effectiveSite();
     return { lang: requested && site.languages.includes(requested) ? requested : site.defaultLanguage, site };
   }
 
   async render(snap: any, key: string, version: number, requestedLang?: string, now = new Date()): Promise<PublicScreen> {
     const { lang, site } = await this.resolveLang(requestedLang);
+    const flags = await this.features.flags();
     const tr = lang !== site.defaultLanguage;
     const st = tr ? snap.screen.translations?.[lang] : undefined;
 
     const widgets: PublicWidget[] = (
       await Promise.all(
         (snap.widgets as any[])
-          .filter((w) => inSchedule(w.startAt, w.endAt, now))
+          .filter((w) => !flags.scheduling || inSchedule(w.startAt, w.endAt, now))
           .map(async (w): Promise<PublicWidget | null> => {
             const props = tr ? applyTranslation(w.props, w.translations?.[lang]) : { ...w.props };
-            if (w.dataSourceId) {
+            if (w.dataSourceId && flags.dataSources) {
               const rows = await this.ds.fetchItems(w.dataSourceId);
               if (rows.length) {
                 props.items = rows.map((r) => ({
@@ -38,6 +40,7 @@ export class PublicScreenService {
               }
             }
             if (w.type === 'form') {
+              if (!flags.forms) return null;
               // forms are live (not versioned with the screen). A disabled or missing form leaves the widget out.
               const form = props.formKey ? await this.prisma.form.findUnique({ where: { key: props.formKey } }) : null;
               if (!form?.enabled) return null;

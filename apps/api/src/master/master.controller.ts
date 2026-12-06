@@ -5,6 +5,7 @@ import { JwtAuthGuard, Perm, Roles, RolesGuard } from '../common/auth';
 import { parseJson } from '../common/json';
 import { contains } from '../common/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { Feature } from '../features/feature.guard';
 import { MasterService } from './master.service';
 
 class CreateTypeDto {
@@ -36,6 +37,7 @@ const recOut = (r: any) => ({ id: r.id, typeId: r.typeId, data: parseJson(r.data
  * Types (schema): super_admin only. Records: admin and super_admin.
  * Reading the type list is allowed for admins so they can build record forms.
  */
+@Feature('masterData')
 @Controller('master')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Perm('master') // records. List definitions (types) are super_admin only.

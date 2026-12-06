@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { WIDGET_CATALOG, WidgetType } from '@cms/shared';
+import { WIDGET_CATALOG, WidgetType, sanitizeAnimation } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildSnapshot, parseJson, toJson, widgetToDto } from '../common/json';
 import { randomToken } from '../common/crypto';
@@ -96,6 +96,12 @@ export class ScreensService {
     if (!current) throw new NotFoundException('Widget not found');
     const data: any = {};
     for (const k of ['name', 'visible', 'dataSourceId']) if (d[k] !== undefined) data[k] = d[k];
+    if (d.style && typeof d.style === 'object' && d.style.animation !== undefined) {
+      const a = sanitizeAnimation(d.style.animation);
+      if (a.errors.length) throw new BadRequestException(a.errors);
+      const { animation, ...rest } = d.style;
+      d = { ...d, style: Object.keys(a.value).length ? { ...rest, animation: a.value } : rest };
+    }
     for (const k of ['props', 'style', 'responsive', 'translations']) if (d[k] !== undefined) data[k] = toJson(d[k]);
     this.applySchedule(data, d, current);
     return widgetToDto(await this.prisma.widget.update({ where: { id }, data }));

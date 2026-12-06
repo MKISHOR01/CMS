@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
 import { api, tokens } from '@/lib/api';
-import { useMe } from '@/lib/auth';
+import { useMe, useFeature } from '@/lib/auth';
 
 export default function Account() {
   const me = useMe();
+  const twoFactorOn = useFeature('twoFactor');
   const [enabled, setEnabled] = useState(me.totpEnabled);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', again: '' });
   const [pwMsg, setPwMsg] = useState<{ t: string; ok: boolean } | null>(null);
@@ -54,7 +55,7 @@ export default function Account() {
         <button className="btn">Change password</button>
       </form>
 
-      <div className="card space-y-3">
+      {(twoFactorOn || enabled) && <div className="card space-y-3">
         <h2 className="font-medium">Two-step sign in {enabled && <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">On</span>}</h2>
         <p className="text-sm text-slate-500">Adds a 6-digit code from an authenticator app (Google Authenticator, Authy, 1Password) to every sign in.</p>
         {codes && (
@@ -64,6 +65,7 @@ export default function Account() {
             <button className="btn-ghost mt-2" onClick={() => setCodes(null)}>I saved them</button>
           </div>
         )}
+        {!twoFactorOn && <p className="text-sm text-amber-700">Setting up two-step sign in is switched off for now. Yours stays active.</p>}
         {!enabled && !setup && <button className="btn" onClick={start}>Set up two-step sign in</button>}
         {setup && (
           <div className="space-y-3">
@@ -83,7 +85,7 @@ export default function Account() {
           </div>
         )}
         {tfMsg && <p className="text-sm text-red-600">{tfMsg}</p>}
-      </div>
+      </div>}
     </div>
   );
 }

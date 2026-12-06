@@ -15,5 +15,5 @@ export default async function ScreenPage({ params }: { params: { key: string } }
   if (params.key === config.site.homeScreenKey) redirect('/'); // one canonical URL for home
   const screen = await getScreen(params.key);
   if (!screen) notFound();
-  return <ScreenView screen={screen} theme={config.theme} homeKey={config.site.homeScreenKey} />;
+  return <ScreenView screen={screen} theme={config.theme} homeKey={config.site.homeScreenKey} track={config.features.analytics} animations={config.features.animations ? config.animations : null} />;
 }

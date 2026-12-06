@@ -15,7 +15,7 @@ export default async function Preview({ params }: { params: { token: string } })
       <div role="status" style={{ background: '#fef3c7', color: '#92400e', padding: '8px 12px', borderRadius: 8, marginBottom: 12, fontSize: 14 }}>
         Preview of the unpublished draft. Visitors cannot see this yet.
       </div>
-      <ScreenView screen={screen} theme={config.theme} homeKey={config.site.homeScreenKey} track={false} />
+      <ScreenView screen={screen} theme={config.theme} homeKey={config.site.homeScreenKey} track={false} animations={config.features.animations ? config.animations : null} />
     </>
   );
 }

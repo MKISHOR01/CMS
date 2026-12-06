@@ -3,6 +3,7 @@ import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
 import { JwtAuthGuard, Perm, RolesGuard } from '../common/auth';
 import { Limiter } from '../common/limiter';
 import { AnalyticsService } from './analytics.service';
+import { Feature } from '../features/feature.guard';
 
 class EventDto {
   @IsIn(['view', 'click']) type: 'view' | 'click';
@@ -13,6 +14,7 @@ class EventDto {
 }
 
 @Controller()
+@Feature('analytics')
 export class AnalyticsController {
   private limiter = new Limiter(120, 60_000); // events per visitor per minute
   constructor(private analytics: AnalyticsService) {}

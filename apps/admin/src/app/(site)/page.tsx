@@ -23,5 +23,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const { config, screen } = await resolveHome();
   if (!screen) return <p className="py-20 text-center" style={{ color: config.theme.mutedText }}>No home screen has been published yet.</p>;
-  return <ScreenView screen={screen} theme={config.theme} homeKey={config.site.homeScreenKey} />;
+  return <ScreenView screen={screen} theme={config.theme} homeKey={config.site.homeScreenKey} track={config.features.analytics} animations={config.features.animations ? config.animations : null} />;
 }

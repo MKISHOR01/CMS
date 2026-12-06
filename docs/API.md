@@ -54,6 +54,17 @@ curl localhost:4000/api/v1/public/screens/home
 ```
 
 
+## Animations
+- GET `/settings/animations` (any signed-in user) / PUT `/settings/animations` (**super admin only**): `{speed, entrance, duration, delay, distance, easing, staggerMs, hover, pageTransition, carouselTransition, parallax, countUp, typewriter}`; invalid values give 400 with every problem listed. `GET /public/config` returns `animations` and `features.animations`.
+- Per section: `style.animation` `{entrance?, duration?, delay?, distance?, easing?, once?, stagger?, hover?, loop?, parallax?, textEffect?, transition?}` on `PATCH /widgets/:id` (technical users only). Invalid values give 400; an empty object removes the override.
+- New widget type `lottie` (props `url`, `loop`, `autoplay`, `speed`, `label`).
+
+## Features and keys (super admin only)
+- GET `/features` -> `{items:[{key,label,description,group,note,enabled,status:'off'|'ready'|'needs_setup'|'attention',missing:[{integration,field,fieldLabel,reason,required}]}]}`; PUT `/features` `{features:{push:false,...}}` (unknown keys or non-booleans give 400).
+- GET `/integrations` (secrets appear only as `isSet`); PUT `/integrations/:email|storage|push|urls` `{values:{field:value}}` (omit = keep, `""` = remove); POST `/integrations/email/test` `{to}` and POST `/integrations/storage/test` -> `{ok,message}` using the SAVED settings.
+- GET `/settings/runtime` (any signed-in user) -> `{site (effective), features}`. `GET /public/config` also returns `features` so clients skip calls to features that are off.
+- A switched-off feature's routes answer 404 `This feature is turned off`.
+
 ## Security and accounts
 - POST `/auth/login` `{email,password}` -> `{accessToken,refreshToken,user}` or `{twoFactorRequired:true, challengeToken}` (then POST `/auth/login/2fa` `{challengeToken, code}`; code is a 6-digit TOTP or a recovery code). 5 failures per account+IP (30 per IP) in 15 min give 429.
 - POST `/auth/refresh` rotates the refresh token. Reusing an old one revokes every session. POST `/auth/logout` `{refreshToken}`.

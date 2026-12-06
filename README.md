@@ -47,10 +47,42 @@ After editing `packages/shared/src`, run `npm run build:shared` (the API and adm
 - **Users and roles**: super_admin, admin, editor.
 - **Logs**: audit and system logs with configurable page size, level, retention and request logging.
 
+## Animations (super admin)
+
+A full motion system for the website and the mobile app, controlled from **Animations** (super admin only) and switched on or off in Features & keys.
+
+| Kind | Options |
+|---|---|
+| **Entrance** (when a section scrolls into view) | fade, slide up / down / left / right, zoom in / out, flip, rotate, bounce, blur. Duration, delay, distance, feel (easing), play once or every time |
+| **Stagger** | grids, lists, features, pricing, gallery, stats and chips animate item by item |
+| **Hover / press** | lift, zoom, glow, brighten, tilt on cards, buttons and images (press-shrink in the app) |
+| **Keeps moving** | pulse, float, shake, wiggle, glow |
+| **Scroll** | image parallax; numbers in Stats count up; heading text types itself out |
+| **Carousel** | slide, fade, zoom or flip, with swipe |
+| **Pages** | fade or slide when moving between pages |
+| **Lottie** | a new "Animated illustration" section plays any `.json` Lottie animation |
+
+- **Site-wide defaults** on the Animations screen: presets (Off, Subtle, Normal, Expressive), an overall speed dial and a live preview with Replay.
+- **Per section**: the Animation tab in the screen editor overrides any default for that one section, with a Play button. Anything left on "Site default" follows the site-wide setting.
+- **Accessibility**: visitors with "reduce motion" turned on get no animation, on the web and in the app. This cannot be switched off.
+- **Safety**: content is only hidden before it scrolls into view when JavaScript runs, and a 2.5 second failsafe reveals it anyway.
+- **Dashboard**: modals, the mobile menu and page changes ease in. Only super admins change the site-wide defaults. Technical users (Screens tab) can set a section's own animation; content-only users cannot.
+
+## Features & keys (super admin)
+
+One screen, **Features & keys**, controls the optional parts of the system. It is for super admins only and is not a grantable tab.
+
+- **Switches**: scheduling, languages, approvals, preview links, forms, form alerts, master data, data sources, analytics, push, two-step sign in, password reset. Turning one off hides its tab, removes it from the site and the app, and makes its API answer "turned off". **Your data is never deleted**, and turning it back on restores everything.
+- **Status**: each feature shows *On*, *Off*, *On · setup recommended* or *Needs setup*, and lists exactly which key is missing and why (for example, password reset needs an email server, preview links need your real website address).
+- **Keys and connections**: email (SMTP), image storage (local disk or S3/R2/MinIO), the Expo push token, and the site addresses. Secrets are encrypted in the database and can never be viewed again, only replaced or removed. There are "send a test email" and "test storage" buttons that report the real error text.
+- **Where a value comes from**: a value saved here wins over the server's environment variable, which wins over the built-in default. Each field shows which one is in use. Changes apply immediately; nothing restarts.
+- **Deliberately not editable here**: the database address and the two JWT signing secrets stay in the server environment, so a stolen dashboard session can never read or change the keys that protect every sign-in.
+
 ## Production-grade features
 
 | Area | What you get |
 |---|---|
+| **Animations** | See the section above. 12 entrance/hover/loop effects, parallax, count-up, typewriter, carousel and page transitions, Lottie, all with a super admin switch and defaults. |
 | **Scheduling** | Any section can have a "show from / hide after" time. Applied when visitors load the page, so no republish is needed. |
 | **Languages** | Settings > Languages. Translate each section's content and each page's name/title; visitors get a language switcher (website) or chips (app). Blank translations fall back to the main language. Right-to-left languages flip the layout. |
 | **Draft preview links** | A private, expiring, revocable link to the unpublished draft (web). Not indexed, not cached, not counted in analytics. |

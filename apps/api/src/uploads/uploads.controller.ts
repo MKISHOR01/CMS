@@ -34,7 +34,7 @@ class UpdateMediaDto { @IsOptional() @IsString() @MaxLength(200) alt?: string; @
 export class UploadsController {
   constructor(private prisma: PrismaService, private storage: StorageService) {}
 
-  private out(m: any) { return { id: m.id, url: this.storage.driver.url(m.filename), originalName: m.originalName, alt: m.alt, size: m.size, width: m.width, height: m.height, createdBy: m.createdBy, createdAt: m.createdAt }; }
+  private async out(m: any) { return { id: m.id, url: await this.storage.urlFor(m), originalName: m.originalName, alt: m.alt, size: m.size, width: m.width, height: m.height, createdBy: m.createdBy, createdAt: m.createdAt }; }
 
   /**
    * Every upload is verified by content, re-encoded (this removes camera/GPS metadata), scaled down if huge,
@@ -63,11 +63,13 @@ export class UploadsController {
     } catch { throw new BadRequestException('That file is not a valid image'); }
 
     const filename = randomUUID() + ext;
-    await this.storage.driver.put(filename, data, MIME[ext]);
+    let target;
+    try { target = await this.storage.current(); await target.driver.put(filename, data, MIME[ext]); }
+    catch (e) { throw new BadRequestException(`Could not save the image: ${(e as Error).message}`); }
     const m = await this.prisma.mediaFile.create({
-      data: { filename, originalName: file.originalname.slice(0, 200), mime: MIME[ext], size: data.length, width, height, createdBy: user.email },
+      data: { filename, storage: target.name, originalName: file.originalname.slice(0, 200), mime: MIME[ext], size: data.length, width, height, createdBy: user.email },
     });
-    return { id: m.id, url: this.storage.driver.url(filename), width, height };
+    return { id: m.id, url: await target.driver.url(filename), width, height };
   }
 
   /** Resized, cached WebP of an uploaded image: /img/<file>?w=640. Public and immutable, so a CDN can cache it. */
@@ -81,7 +83,7 @@ export class UploadsController {
     const cached = join(CACHE_DIR, `${base}-${width}.webp`);
     try { const buf = await readFile(cached); res.type('image/webp').send(buf); return; } catch { /* not cached yet */ }
 
-    const src = await this.storage.driver.get(file);
+    const src = await this.storage.read(file);
     if (!src) throw new NotFoundException();
     if (file.endsWith('.gif')) { res.type('image/gif').send(src); return; } // keep animation
     const out = await sharp(src).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
@@ -99,7 +101,7 @@ export class UploadsController {
       this.prisma.mediaFile.count({ where }),
       this.prisma.mediaFile.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (p - 1) * size, take: size }),
     ]);
-    return { total, page: p, pageSize: size, items: rows.map((m) => this.out(m)) };
+    return { total, page: p, pageSize: size, items: await Promise.all(rows.map((m) => this.out(m))) };
   }
 
   @Patch('media/:id') @UseGuards(JwtAuthGuard, RolesGuard) @Perm('media')
@@ -114,7 +116,7 @@ export class UploadsController {
     const m = await this.prisma.mediaFile.findUnique({ where: { id } });
     if (!m) throw new NotFoundException('Image not found');
     await this.prisma.mediaFile.delete({ where: { id } });
-    await this.storage.driver.remove(m.filename);
+    await (await this.storage.byName(m.storage)).remove(m.filename).catch(() => undefined);
     const base = m.filename.slice(0, m.filename.lastIndexOf('.'));
     for (const f of await readdir(CACHE_DIR).catch(() => [] as string[])) if (f.startsWith(`${base}-`)) await unlink(join(CACHE_DIR, f)).catch(() => undefined);
     return { ok: true };

@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { DEFAULT_LAYOUT, DEFAULT_SITE, DEFAULT_THEME, PublicConfig, PublicScreen } from '@cms/shared';
+import { DEFAULT_ANIMATION_SETTINGS, DEFAULT_FEATURES, DEFAULT_LAYOUT, DEFAULT_SITE, DEFAULT_THEME, PublicConfig, PublicScreen } from '@cms/shared';
 
 /** Server-side API base. API_URL is private to the server; falls back to the public one. */
 const BASE = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
@@ -17,7 +17,7 @@ export async function getConfig(lang = chosenLang()): Promise<PublicConfig> {
     const r = await fetch(`${BASE}/public/config${q(lang)}`, { next: { revalidate: REVALIDATE } });
     if (r.ok) return r.json();
   } catch { /* API down: render with defaults */ }
-  return { theme: DEFAULT_THEME, site: DEFAULT_SITE, layout: DEFAULT_LAYOUT, screens: [] };
+  return { theme: DEFAULT_THEME, site: DEFAULT_SITE, features: DEFAULT_FEATURES, animations: DEFAULT_ANIMATION_SETTINGS, layout: DEFAULT_LAYOUT, screens: [] };
 }
 
 export async function getScreen(key: string, lang = chosenLang()): Promise<PublicScreen | null> {

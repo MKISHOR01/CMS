@@ -3,9 +3,10 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypt
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export const randomToken = (bytes = 32) => randomBytes(bytes).toString('hex');
 
-const key = () => createHash('sha256').update(`totp:${process.env.JWT_REFRESH_SECRET ?? 'dev'}`).digest();
+// Set APP_ENCRYPTION_KEY to keep stored secrets readable if you ever rotate JWT_REFRESH_SECRET.
+const key = () => createHash('sha256').update(`totp:${process.env.APP_ENCRYPTION_KEY ?? process.env.JWT_REFRESH_SECRET ?? 'dev'}`).digest();
 
-/** AES-256-GCM for secrets stored in the database (2FA seeds). Output: iv.tag.cipher (base64). */
+/** AES-256-GCM for secrets stored in the database (2FA seeds, SMTP and storage keys). Output: iv.tag.cipher (base64). */
 export function encrypt(plain: string): string {
   const iv = randomBytes(12);
   const c = createCipheriv('aes-256-gcm', key(), iv);

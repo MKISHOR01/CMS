@@ -7,6 +7,7 @@ import { effectivePermissions } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { LogsService } from '../logs/logs.service';
 import { MailService } from '../mail/mail.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 import { Limiter } from '../common/limiter';
 import { decrypt, encrypt, randomToken, sha256 } from '../common/crypto';
 
@@ -22,7 +23,7 @@ export class AuthService {
   private twoFa = new Limiter(5, 15 * 60_000);
   private forgot = new Limiter(3, 60 * 60_000);
 
-  constructor(private prisma: PrismaService, private jwt: JwtService, private logs: LogsService, private mail: MailService) {}
+  constructor(private prisma: PrismaService, private jwt: JwtService, private logs: LogsService, private mail: MailService, private integrations: IntegrationsService) {}
 
   private tooMany(mins: number): never {
     throw new HttpException(`Too many failed attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.`, HttpStatus.TOO_MANY_REQUESTS);
@@ -149,7 +150,7 @@ export class AuthService {
       await this.prisma.passwordReset.deleteMany({ where: { userId: u.id, usedAt: null } });
       const token = randomToken();
       await this.prisma.passwordReset.create({ data: { userId: u.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 3600_000) } });
-      const base = process.env.ADMIN_URL ?? 'http://localhost:3000/cms-admin';
+      const base = await this.integrations.url('adminUrl');
       await this.mail.send({
         to: u.email, subject: 'Reset your password',
         text: `Hi ${u.name},\n\nUse this link within 1 hour to choose a new password:\n${base}/reset?token=${token}\n\nIf you did not ask for this, ignore this email.`,

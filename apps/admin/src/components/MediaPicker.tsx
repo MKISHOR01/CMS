@@ -17,7 +17,7 @@ export default function MediaPicker({ onPick, onClose }: { onPick: (url: string)
   const pages = Math.max(1, Math.ceil(total / 12));
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div className="card max-h-[85vh] w-full max-w-3xl space-y-3 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="card cms-modal max-h-[85vh] w-full max-w-3xl space-y-3 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
           <h2 className="flex-1 font-medium">Choose from media library</h2>
           <input className="input !w-48" placeholder="Search…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

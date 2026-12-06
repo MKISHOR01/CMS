@@ -3,6 +3,7 @@ import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class
 import { CurrentUser, JwtAuthGuard, Perm, RolesGuard } from '../common/auth';
 import { Limiter } from '../common/limiter';
 import { PrismaService } from '../prisma/prisma.service';
+import { Feature } from '../features/feature.guard';
 import { PushService, isExpoToken } from './push.service';
 
 class RegisterDto {
@@ -17,6 +18,7 @@ class SendDto {
   @IsOptional() @IsString() @Matches(/^[a-z]{2,3}$/) lang?: string;
 }
 
+@Feature('push')
 @Controller()
 export class PushController {
   private registerLimit = new Limiter(20, 60_000);

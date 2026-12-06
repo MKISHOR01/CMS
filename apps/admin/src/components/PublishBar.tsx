@@ -1,8 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { SiteSettings } from '@cms/shared';
 import { api } from '@/lib/api';
-import { useMe } from '@/lib/auth';
+import { useMe, useRuntime } from '@/lib/auth';
 import { fmt } from '@/lib/dates';
 
 /**
@@ -13,17 +12,17 @@ export default function PublishBar({ screenId, prepare, onPublished, publishLabe
   screenId: string; prepare: () => Promise<boolean>; onPublished: () => void; publishLabel?: string;
 }) {
   const me = useMe();
-  const [site, setSite] = useState<SiteSettings | null>(null);
+  const { features } = useRuntime();
   const [reqs, setReqs] = useState<any[]>([]);
   const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
   const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadReqs = useCallback(() => api(`/screens/${screenId}/publish-requests`).then(setReqs).catch(() => setReqs([])), [screenId]);
-  useEffect(() => { api('/settings/site').then(setSite); loadReqs(); }, [loadReqs]);
+  useEffect(() => { loadReqs(); }, [loadReqs]);
 
   const isApprover = me.role === 'super_admin' || me.permissions.includes('approvals');
-  const needsApproval = !!site?.requireApproval && !isApprover;
+  const needsApproval = features.approvals && !isApprover;
   const pending = reqs.find((r) => r.status === 'pending');
   const latest = reqs[0];
   const say = (t: string, ok = true) => { setMsg({ t, ok }); setTimeout(() => setMsg(null), 6000); };
@@ -53,7 +52,7 @@ export default function PublishBar({ screenId, prepare, onPublished, publishLabe
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
         {msg && <span className={`max-w-sm text-sm ${msg.ok ? 'text-green-600' : 'text-red-600'}`}>{msg.t}</span>}
-        <button className="btn-ghost" disabled={busy} onClick={makeLink}>Preview link</button>
+        {features.previewLinks && <button className="btn-ghost" disabled={busy} onClick={makeLink}>Preview link</button>}
         <button className="btn" disabled={busy || (needsApproval && !!pending)} onClick={go}>
           {needsApproval ? (pending ? 'Waiting for review' : 'Save & request publish') : `Save & ${publishLabel.toLowerCase()}`}
         </button>

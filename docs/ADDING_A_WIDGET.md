@@ -13,6 +13,8 @@
 
 Existing widgets to copy from: `hero`, `features`, `faq` (see `WIDGET_CATALOG`). Multi-column widgets use `props.columns` and the shared `columns()` helper in `WidgetPreview` (phones default to at most 2 columns). Web links must use `link()`/`resolveHref` so unsafe URLs are dropped.
 
+New sections should be animation-ready: on the web add `cms-card` / `cms-btn` / `cms-img` / `cms-st` (+ `--i`) / `cms-px` to the matching elements, and in the app wrap press targets with `Tap`. See "Animations" in AGENTS.md.
+
 Widgets that submit data (see `form`) must post to a public endpoint, validate with the shared validator, and be filtered out of the public screen when their backing data is unavailable.
 
 Old app builds skip unknown widget types, so adding types is backward compatible. Removing or renaming a prop is not: keep old props working.

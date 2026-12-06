@@ -3,6 +3,7 @@ import { IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Min } from 'class
 import { JwtAuthGuard, Perm, RolesGuard } from '../common/auth';
 import { parseJson, toJson } from '../common/json';
 import { PrismaService } from '../prisma/prisma.service';
+import { Feature } from '../features/feature.guard';
 import { DataSourcesService } from './datasources.service';
 
 const URL_RE = /^(https?:\/\/\S+|master:[a-z0-9-]+)$/;
@@ -25,6 +26,7 @@ class UpdateDataSourceDto {
 }
 const out = (d: any) => ({ ...d, headers: parseJson(d.headers, {}) });
 
+@Feature('dataSources')
 @Controller('datasources')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Perm('datasources')

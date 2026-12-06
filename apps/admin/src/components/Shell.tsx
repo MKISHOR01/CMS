@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { PermissionKey } from '@cms/shared';
-import { can, useMe } from '@/lib/auth';
+import { PermissionKey, TAB_FEATURE } from '@cms/shared';
+import { can, useMe, useRuntime } from '@/lib/auth';
 import { api, tokens } from '@/lib/api';
 import { ADMIN_BASE, adminHref } from '@/lib/paths';
 
@@ -26,6 +26,7 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
     { href: '/forms', label: 'Form builder', perm: 'forms' },
     { href: '/layout-settings', label: 'Header & footer', perm: 'layout' },
     { href: '/theme', label: 'Theme & colors', perm: 'theme' },
+    { href: '/animations', label: 'Animations', perm: 'super' },
   ] },
   { title: 'Advanced', items: [
     { href: '/push', label: 'Push notifications', perm: 'push' },
@@ -33,12 +34,14 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
     { href: '/logs', label: 'Logs', perm: 'logs' },
     { href: '/settings', label: 'Settings', perm: 'settings' },
     { href: '/users', label: 'Users & access', perm: 'super' },
+    { href: '/features', label: 'Features & keys', perm: 'super' },
   ] },
 ];
 const ALL = SECTIONS.flatMap((s) => s.items);
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const me = useMe();
+  const { features } = useRuntime();
   const full = usePathname();
   const path = full.startsWith(ADMIN_BASE) ? full.slice(ADMIN_BASE.length) || '/' : full;
   const router = useRouter();
@@ -48,10 +51,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); localStorage.setItem('dark', dark ? '1' : '0'); }, [dark]);
   useEffect(() => setOpen(false), [path]);
 
-  const allowed = (i: Item) => !i.perm || (i.perm === 'super' ? me.role === 'super_admin' : can(me, i.perm));
+  const allowed = (i: Item) => !i.perm || (i.perm === 'super' ? me.role === 'super_admin' : can(me, i.perm, features));
   // the longest matching menu entry decides which permission this page needs
   const current = ALL.filter((i) => i.href !== '/' && (path === i.href || path.startsWith(i.href + '/'))).sort((a, b) => b.href.length - a.href.length)[0];
   const blocked = !!current && !allowed(current);
+  const switchedOff = !!current && typeof current.perm === 'string' && current.perm !== 'super' && !!TAB_FEATURE[current.perm] && !features[TAB_FEATURE[current.perm]!];
 
   const nav = (
     <nav className="flex flex-col gap-1 p-3">
@@ -81,7 +85,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setOpen(false)}>
           <div className="absolute inset-0 bg-black/40" />
-          <aside className="relative h-full w-56 overflow-y-auto bg-white dark:bg-slate-800"><div className="p-4 text-lg font-semibold">CMS</div>{nav}</aside>
+          <aside className="cms-drawer relative h-full w-56 overflow-y-auto bg-white dark:bg-slate-800"><div className="p-4 text-lg font-semibold">CMS</div>{nav}</aside>
         </div>
       )}
       <div className="min-w-0 flex-1">
@@ -93,11 +97,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <button className="btn-ghost" onClick={async () => { await api('/auth/logout', { body: { refreshToken: localStorage.getItem('rt') } }).catch(() => undefined); tokens.clear(); router.replace(adminHref('/login')); }}>Sign out</button>
           </div>
         </header>
-        <main className="p-4 md:p-6">
+        <main className="cms-main p-4 md:p-6" key={path}>
           {blocked ? (
             <div className="card max-w-lg space-y-2">
-              <h1 className="text-lg font-semibold">No access to this tab</h1>
-              <p className="text-sm text-slate-500">Ask a super admin to give you access to "{current!.label}".</p>
+              <h1 className="text-lg font-semibold">{switchedOff ? 'This feature is turned off' : 'No access to this tab'}</h1>
+              <p className="text-sm text-slate-500">{switchedOff ? `"${current!.label}" is switched off. ${me.role === 'super_admin' ? 'Turn it back on in Features & keys.' : 'Ask a super admin if you need it.'}` : `Ask a super admin to give you access to "${current!.label}".`}</p>
+              {switchedOff && me.role === 'super_admin' && <Link href={adminHref('/features')} className="btn">Open Features & keys</Link>}
               <Link href={adminHref()} className="btn">Back to home</Link>
             </div>
           ) : children}

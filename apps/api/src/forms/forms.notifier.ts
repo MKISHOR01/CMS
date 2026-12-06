@@ -4,22 +4,25 @@ import { FormFieldDef } from '@cms/shared';
 import { LogsService } from '../logs/logs.service';
 import { MailService } from '../mail/mail.service';
 import { assertSafeUrl } from '../common/safe-url';
+import { FeaturesService } from '../features/features.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 
 export interface NotifyForm { id: string; key: string; name: string; notifyEmails?: string | null; webhookUrl?: string | null; webhookSecret?: string | null }
 export interface NotifyResult { email: 'sent' | 'not_sent' | 'off'; webhook: { status: 'ok' | 'failed' | 'off'; code?: number; error?: string } }
 
 @Injectable()
 export class FormNotifier {
-  constructor(private mail: MailService, private logs: LogsService) {}
+  constructor(private mail: MailService, private logs: LogsService, private features: FeaturesService, private integrations: IntegrationsService) {}
 
   /** Email and webhook after a submission. Never throws: a broken integration must not lose the submission. */
   async notify(form: NotifyForm, fields: FormFieldDef[], values: Record<string, unknown>, sample = false): Promise<NotifyResult> {
     const result: NotifyResult = { email: 'off', webhook: { status: 'off' } };
+    if (!(await this.features.isOn('formNotifications'))) return result;
     const when = new Date();
 
     if (form.notifyEmails?.trim()) {
       const lines = fields.map((f) => `${f.label}: ${values[f.name] === true ? 'Yes' : values[f.name] === false ? 'No' : values[f.name] ?? ''}`);
-      const admin = process.env.ADMIN_URL ?? 'http://localhost:3000/cms-admin';
+      const admin = await this.integrations.url('adminUrl');
       const ok = await this.mail.send({
         to: form.notifyEmails.split(',').map((x) => x.trim()).filter(Boolean),
         subject: `${sample ? '[Test] ' : ''}New entry: ${form.name}`,

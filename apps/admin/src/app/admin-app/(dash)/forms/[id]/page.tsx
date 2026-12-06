@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { DEFAULT_THEME, Theme } from '@cms/shared';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { can, useMe } from '@/lib/auth';
+import { can, useMe, useRuntime } from '@/lib/auth';
 import { adminHref } from '@/lib/paths';
 import FieldBuilder from '@/components/FieldBuilder';
 import FormWidget from '@/components/FormWidget';
@@ -16,6 +16,7 @@ export default function FormEditor() {
   const [form, setForm] = useState<any>(null);
   const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
   const me = useMe();
+  const { features } = useRuntime();
   const [msg, setMsg] = useState('');
   const [dirty, setDirty] = useState(false);
   const [secret, setSecret] = useState<string | undefined>(undefined); // undefined = keep what is stored
@@ -49,7 +50,7 @@ export default function FormEditor() {
         </div>
         <div className="flex items-center gap-2">
           <span className="max-w-md text-sm text-red-600">{msg}</span>
-          {can(me, 'submissions') && <Link href={adminHref(`/submissions/${id}`)} className="btn-ghost">View entries</Link>}
+          {can(me, 'submissions', features) && <Link href={adminHref(`/submissions/${id}`)} className="btn-ghost">View entries</Link>}
           <button className="btn" onClick={save}>Save</button>
         </div>
       </div>
@@ -64,7 +65,7 @@ export default function FormEditor() {
               <div className="sm:col-span-2"><label className="label">Message after a successful submit</label><input className="input" value={form.successMessage} onChange={(e) => edit({ successMessage: e.target.value })} /></div>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.enabled} onChange={(e) => edit({ enabled: e.target.checked })} /> Enabled (disabled forms disappear from screens and reject submissions)</label>
             </div>
-            <div className="card space-y-3">
+            {features.formNotifications && <div className="card space-y-3">
               <h2 className="font-medium">When someone submits</h2>
               <div><label className="label">Email these people (up to 5, separated by commas)</label>
                 <input className="input" placeholder="team@example.com, sales@example.com" value={form.notifyEmails ?? ''} onChange={(e) => edit({ notifyEmails: e.target.value })} /></div>
@@ -81,7 +82,7 @@ export default function FormEditor() {
                     Email: <b>{test.email === 'sent' ? 'sent' : test.email === 'off' ? 'not set' : 'not sent (mail server not set up)'}</b> · Webhook: <b className={test.webhook.status === 'failed' ? 'text-red-600' : ''}>{test.webhook.status === 'ok' ? `ok (${test.webhook.code})` : test.webhook.status === 'off' ? 'not set' : `failed: ${test.webhook.error}`}</b>
                   </span>))}
               </div>
-            </div>
+            </div>}
             <div className="card space-y-2"><h2 className="font-medium">Fields</h2>
               <FieldBuilder fields={form.fields} onChange={(fields) => edit({ fields })} /></div>
           </div>

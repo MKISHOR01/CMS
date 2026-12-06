@@ -17,7 +17,12 @@ describe('default tabs', () => {
 describe('an admin with the default content tabs', () => {
   let t: string;
   let screen: { id: string };
-  beforeAll(async () => { t = (await makeUser(c, 'admin')).token; screen = await makeScreen(c, [{ type: 'text' }]); });
+  // approvals is opt-in; switch it on so its permission rule (not the "feature is off" answer) is what gets tested
+  beforeAll(async () => {
+    await c.http().put(`${V}/features`).set({ Authorization: `Bearer ${c.super}` }).send({ features: { approvals: true } }).expect(200);
+    t = (await makeUser(c, 'admin')).token; screen = await makeScreen(c, [{ type: 'text' }]);
+  });
+  afterAll(async () => { await c.http().put(`${V}/features`).set({ Authorization: `Bearer ${c.super}` }).send({ features: { approvals: false } }); });
   const get = (p: string) => c.http().get(V + p).set(bearer(t));
 
   it.each([

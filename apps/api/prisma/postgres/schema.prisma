@@ -178,6 +178,8 @@ model MediaFile {
   id           String   @id @default(cuid())
   filename     String   @unique
   originalName String
+  // where the file lives, so switching storage later never breaks images that already exist
+  storage      String   @default("local") // local | s3
   mime         String
   size         Int
   width        Int?

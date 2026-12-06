@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, tokens } from '@/lib/api';
+import { API, api, tokens } from '@/lib/api';
 import { adminHref } from '@/lib/paths';
 
 export default function Login() {
@@ -13,6 +13,8 @@ export default function Login() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const [canReset, setCanReset] = useState(false);
+  useEffect(() => { fetch(`${API}/public/config`).then((r) => r.json()).then((c) => setCanReset(!!c.features?.passwordReset)).catch(() => undefined); }, []);
 
   const done = (d: any) => { tokens.set(d.accessToken, d.refreshToken); router.replace(adminHref()); };
 
@@ -43,7 +45,7 @@ export default function Login() {
         )}
         {err && <p className="text-sm text-red-600">{err}</p>}
         <button className="btn w-full" disabled={busy}>{challenge ? 'Verify' : 'Sign in'}</button>
-        {!challenge ? <Link href={adminHref('/forgot')} className="block text-center text-sm text-slate-500 hover:underline">Forgot your password?</Link>
+        {!challenge ? (canReset ? <Link href={adminHref('/forgot')} className="block text-center text-sm text-slate-500 hover:underline">Forgot your password?</Link> : null)
           : <button type="button" className="block w-full text-center text-sm text-slate-500 hover:underline" onClick={() => { setChallenge(''); setErr(''); }}>Back</button>}
       </form>
     </main>

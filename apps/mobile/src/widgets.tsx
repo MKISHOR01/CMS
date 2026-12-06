@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Dimensions, PixelRatio, FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, ViewStyle, useWindowDimensions,
+  Animated, Dimensions, Easing, PanResponder, PixelRatio, FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
-import { Breakpoint, PublicWidget, Theme, isVisibleAt } from '@cms/shared';
+import { Breakpoint, PublicWidget, Theme, isVisibleAt, resolveAnimation, AnimationSettings } from '@cms/shared';
+import LottieView from 'lottie-react-native';
+import { AnimatedItem, CountText, Parallax, Tap, TypeText, useItem, useReduceMotion } from './motion';
 import FormWidget from './FormWidget';
 import { optimizeImage } from './api';
 
@@ -24,15 +26,18 @@ const Img = ({ uri, style }: { uri?: string; style: any }) =>
 function Button({ label, variant = 'primary', ctx, onPress }: { label: string; variant?: string; ctx: Ctx; onPress: () => void }) {
   const t = ctx.theme;
   const bg = variant === 'primary' ? t.primary : variant === 'secondary' ? t.secondary : 'transparent';
+  const it = useItem();
   return (
-    <Pressable onPress={onPress} style={{ alignSelf: 'flex-start', backgroundColor: bg, borderRadius: t.radius, paddingHorizontal: 16, paddingVertical: 10, borderWidth: variant === 'outline' ? 1 : 0, borderColor: t.primary }}>
+    <Tap onPress={onPress} feedback={!!it && it.r.hover !== 'none'} style={{ backgroundColor: bg, borderRadius: t.radius, paddingHorizontal: 16, paddingVertical: 10, borderWidth: variant === 'outline' ? 1 : 0, borderColor: t.primary }}>
       <Text style={{ color: variant === 'outline' ? t.primary : '#fff', fontWeight: '600' }}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 function Carousel({ w, ctx, box }: { w: PublicWidget; ctx: Ctx; box: ViewStyle }) {
   const p = w.props; const items: any[] = p.items ?? [];
+  const item = useItem();
+  const transition = item?.r.transition ?? 'slide';
   const [i, setI] = useState(0);
   const ref = useRef<FlatList>(null);
   const width = w.style.fullBleed ? ctx.width : ctx.width - ctx.theme.spacing * 2;
@@ -44,6 +49,7 @@ function Carousel({ w, ctx, box }: { w: PublicWidget; ctx: Ctx; box: ViewStyle }
     return () => clearInterval(t);
   }, [p.autoplay, p.intervalMs, items.length]);
   const height = (box.height as number) ?? 180;
+  if (transition !== 'slide') return <FxCarousel items={items} p={p} ctx={ctx} box={box} height={height} width={width} transition={transition} ms={item?.r.durationMs ?? 600} />;
   return (
     <View style={[box, { height, padding: 0 }]}>
       <FlatList
@@ -66,6 +72,46 @@ function Carousel({ w, ctx, box }: { w: PublicWidget; ctx: Ctx; box: ViewStyle }
   );
 }
 
+/** Fade, zoom and flip transitions (the default slide uses the paging list above). Swipe, dots and autoplay included. */
+function FxCarousel({ items, p, ctx, box, height, width, transition, ms }: { items: any[]; p: any; ctx: Ctx; box: ViewStyle; height: number; width: number; transition: string; ms: number }) {
+  const [i, setI] = useState(0);
+  const prev = useRef(0);
+  const v = useRef(new Animated.Value(1)).current;
+  const go = (n: number) => setI((cur) => (items.length ? (cur + n + items.length) % items.length : 0));
+  useEffect(() => {
+    if (i === prev.current) return;
+    prev.current = i;
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [i, ms, v]);
+  useEffect(() => {
+    if (!p.autoplay || items.length < 2) return;
+    const t = setInterval(() => go(1), Math.max(1000, p.intervalMs ?? 4000));
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.autoplay, p.intervalMs, items.length]);
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 40) go(g.dx < 0 ? 1 : -1); },
+  })).current;
+  const item = items[Math.min(i, items.length - 1)];
+  if (!item) return <View style={[box, { height }]} />;
+  const style: any = transition === 'zoom' ? { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1.15, 1] }) }] }
+    : transition === 'flip' ? { opacity: v, transform: [{ perspective: 900 }, { rotateY: v.interpolate({ inputRange: [0, 1], outputRange: ['70deg', '0deg'] }) }] }
+    : { opacity: v };
+  return (
+    <View style={[box, { height, padding: 0 }]} {...pan.panHandlers}>
+      <Animated.View style={[{ width, height }, style]}>
+        <Pressable onPress={act(ctx, item.actionType, item.actionValue, item.title)} style={{ width, height }}>
+          <Img uri={item.image} style={StyleSheet.absoluteFill} />
+          <View style={{ position: 'absolute', left: 12, bottom: 24 }}><Text style={s.onImgTitle}>{item.title}</Text><Text style={s.onImg}>{item.subtitle}</Text></View>
+        </Pressable>
+      </Animated.View>
+      {p.showDots !== false && <View style={s.dots}>{items.map((_, k) => <View key={k} style={[s.dot, { backgroundColor: k === i ? ctx.theme.primary : '#ffffff99' }]} />)}</View>}
+    </View>
+  );
+}
+
 function Faq({ items, ctx }: { items: any[]; ctx: Ctx }) {
   const [open, setOpen] = useState<number | null>(null);
   const t = ctx.theme;
@@ -82,6 +128,8 @@ function Faq({ items, ctx }: { items: any[]; ctx: Ctx }) {
 }
 
 function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
+  const item = useItem();
+  const reduce = useReduceMotion();
   const p = w.props ?? {}; const st = w.style ?? {}; const t = ctx.theme;
   const rule = w.responsive?.[ctx.bp] ?? {};
   const box: ViewStyle = {
@@ -100,15 +148,21 @@ function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
   const open = (url?: string) => () => { if (url && /^https?:/i.test(url)) Linking.openURL(url).catch(() => undefined); };
 
   switch (w.type) {
+    case 'lottie':
+      return p.url && /^https?:\/\//i.test(p.url) ? (
+        <View style={[box, { height: undefined }]} accessible accessibilityLabel={p.label || 'Animation'}>
+          <LottieView source={{ uri: p.url }} autoPlay={p.autoplay !== false && !reduce} loop={p.loop !== false && !reduce} speed={Number(p.speed) || 1} style={{ width: '100%', height: rule.height ?? st.height ?? 200 }} />
+        </View>
+      ) : null;
     case 'form': return <View style={[box, { height: undefined, padding: st.padding, backgroundColor: undefined }]}><FormWidget form={p.form} heading={p.heading} description={p.description} theme={t} /></View>;
     case 'hero': {
       const al = p.align === 'right' ? 'flex-end' : p.align === 'center' ? 'center' : 'flex-start';
       return (
         <View style={[box, { minHeight: 260, backgroundColor: st.backgroundColor ?? t.primary, justifyContent: 'center' }]}>
-          {!!p.image && <Img uri={p.image} style={StyleSheet.absoluteFill} />}
+          {!!p.image && <Parallax><Img uri={p.image} style={StyleSheet.absoluteFill} /></Parallax>}
           {!!p.image && <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${Math.min(90, Math.max(0, p.overlay ?? 0)) / 100})` }]} />}
           <View style={{ padding: t.spacing * 2, alignItems: al }}>
-            <Text style={{ color: st.textColor ?? '#fff', fontSize: 30, fontWeight: '800', textAlign: p.align }}>{p.title}</Text>
+            <Text style={{ color: st.textColor ?? '#fff', fontSize: 30, fontWeight: '800', textAlign: p.align }}>{item?.r.textEffect === 'typewriter' && p.title ? <TypeText text={String(p.title)} /> : p.title}</Text>
             {!!p.subtitle && <Text style={{ color: st.textColor ?? '#fff', marginTop: 8, textAlign: p.align }}>{p.subtitle}</Text>}
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
               {!!p.buttonLabel && <Button label={p.buttonLabel} ctx={ctx} onPress={act(ctx, p.actionType, p.actionValue, p.buttonLabel || p.label || p.title)} />}
@@ -168,7 +222,7 @@ function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
       return (
         <View style={[box, { height: undefined, ...wrapRow }]}>{items.map((it, i) => (
           <View key={i} style={{ width: cellW, alignItems: 'center' }}>
-            <Text style={{ color: st.textColor ?? t.primary, fontSize: 28, fontWeight: '800' }}>{it.value}</Text>
+            <Text style={{ color: st.textColor ?? t.primary, fontSize: 28, fontWeight: '800' }}>{item?.r.textEffect === 'countUp' && it.value ? <CountText text={String(it.value)} /> : it.value}</Text>
             <Text style={{ color: t.mutedText }}>{it.label}</Text>
           </View>))}</View>
       );
@@ -234,7 +288,7 @@ function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
     case 'banner':
       return (
         <Pressable onPress={act(ctx, p.actionType, p.actionValue, p.buttonLabel || p.label || p.title)} style={[box, { minHeight: 120, backgroundColor: st.backgroundColor ?? t.surface }]}>
-          {!!p.image && <Img uri={p.image} style={StyleSheet.absoluteFill} />}
+          {!!p.image && <Parallax><Img uri={p.image} style={StyleSheet.absoluteFill} /></Parallax>}
           <View style={{ padding: t.spacing * 1.5 }}>
             <Text style={[s.bannerTitle, { color: st.textColor ?? (p.image ? '#fff' : t.text) }]}>{p.title}</Text>
             <Text style={{ color: st.textColor ?? (p.image ? '#fff' : t.mutedText) }}>{p.subtitle}</Text>
@@ -245,7 +299,7 @@ function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
     case 'carousel': return <Carousel w={w} ctx={ctx} box={box} />;
     case 'text': {
       const size = ({ heading: 26, subheading: 20, body: 15, caption: 12 } as Record<string, number>)[p.variant] ?? 15;
-      return <Text style={[box, { fontSize: size, fontWeight: p.variant === 'heading' || p.variant === 'subheading' ? '700' : '400', textAlign: p.align, color: st.textColor ?? (p.variant === 'caption' ? t.mutedText : t.text) }]}>{p.text}</Text>;
+      return <Text style={[box, { fontSize: size, fontWeight: p.variant === 'heading' || p.variant === 'subheading' ? '700' : '400', textAlign: p.align, color: st.textColor ?? (p.variant === 'caption' ? t.mutedText : t.text) }]}>{item?.r.textEffect === 'typewriter' && p.text ? <TypeText text={String(p.text)} /> : p.text}</Text>;
     }
     case 'image':
       return <Pressable onPress={act(ctx, p.actionType, p.actionValue, p.buttonLabel || p.label || p.title)} style={[box, { minHeight: 60 }]}><Img uri={p.src} style={{ width: '100%', height: box.height ?? 180, resizeMode: p.fit }} /></Pressable>;
@@ -284,14 +338,34 @@ function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
   }
 }
 
-export function ScreenView({ widgets, ctx, background }: { widgets: PublicWidget[]; ctx: Ctx; background?: string | null }) {
+/**
+ * `animations` is the site-wide setting (null when the Animations feature is off). Sections then play their entrance
+ * the first time they scroll into view. Phones set to "reduce motion" get a plain, static screen.
+ */
+export function ScreenView({ widgets, ctx, background, animations = null }: { widgets: PublicWidget[]; ctx: Ctx; background?: string | null; animations?: AnimationSettings | null }) {
+  const reduce = useReduceMotion();
+  const viewH = useWindowDimensions().height;
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [bottom, setBottom] = useState(viewH);
+  const on = !!animations && !reduce;
+  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+    useNativeDriver: true,
+    listener: (e: any) => { const b = e.nativeEvent.contentOffset.y + viewH; setBottom((prev) => (b > prev + 12 ? b : prev)); },
+  });
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: background || ctx.theme.background }} contentContainerStyle={{ padding: ctx.theme.spacing, gap: ctx.theme.spacing }}>
-      {widgets.filter((w) => isVisibleAt(w.responsive, ctx.bp)).map((w) => <Widget key={w.id} w={w} ctx={{ ...ctx, wid: w.id }} />)}
-    </ScrollView>
+    <Animated.ScrollView
+      keyboardShouldPersistTaps="handled" onScroll={on ? onScroll : undefined} scrollEventThrottle={16}
+      style={{ backgroundColor: background || ctx.theme.background }} contentContainerStyle={{ padding: ctx.theme.spacing, gap: ctx.theme.spacing }}
+    >
+      {widgets.filter((w) => isVisibleAt(w.responsive, ctx.bp)).map((w) => {
+        const node = <Widget key={w.id} w={w} ctx={{ ...ctx, wid: w.id }} />;
+        return on ? (
+          <AnimatedItem key={w.id} r={resolveAnimation(w.style?.animation, animations!, w.type)} scrollY={scrollY} viewH={viewH} bottom={bottom}>{node}</AnimatedItem>
+        ) : node;
+      })}
+    </Animated.ScrollView>
   );
 }
-
 export const useWidth = () => useWindowDimensions().width;
 
 const s = StyleSheet.create({

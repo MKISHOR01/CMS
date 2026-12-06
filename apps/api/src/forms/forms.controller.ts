@@ -7,6 +7,7 @@ import { FormNotifier } from './forms.notifier';
 import { assertSafeUrl } from '../common/safe-url';
 import { parseJson } from '../common/json';
 import { PrismaService } from '../prisma/prisma.service';
+import { Feature } from '../features/feature.guard';
 
 class CreateFormDto {
   @Matches(/^[a-z0-9-]+$/, { message: 'key must be lowercase letters, digits or dashes' }) key: string;
@@ -42,6 +43,7 @@ const csv = (v: unknown) => {
   return `"${s.replace(/"/g, '""')}"`;
 };
 
+@Feature('forms')
 @Controller('forms')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Perm('forms') // builder tab. Submissions have their own tab because they hold personal data.

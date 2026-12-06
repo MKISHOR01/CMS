@@ -31,3 +31,95 @@ body { @apply bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100; 
 
 /* Form fields: half-width fields become full width on small screens */
 @media (max-width: 639px) { .fw-half { grid-column: span 2 !important; } }
+
+/* =====================================================================================
+   Animations (website, editor preview). Tuned from Animations in the dashboard.
+   - Content is hidden before it scrolls into view ONLY when JavaScript is running (html.js),
+     and a 2.5s failsafe reveals it anyway, so a script failure never leaves a blank page.
+   - prefers-reduced-motion switches everything off (see the end of this block).
+   ===================================================================================== */
+@keyframes cms-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes cms-slideUp { from { opacity: 0; transform: translate3d(0, var(--a-dist, 24px), 0) } to { opacity: 1; transform: none } }
+@keyframes cms-slideDown { from { opacity: 0; transform: translate3d(0, calc(var(--a-dist, 24px) * -1), 0) } to { opacity: 1; transform: none } }
+@keyframes cms-slideLeft { from { opacity: 0; transform: translate3d(calc(var(--a-dist, 24px) * -1), 0, 0) } to { opacity: 1; transform: none } }
+@keyframes cms-slideRight { from { opacity: 0; transform: translate3d(var(--a-dist, 24px), 0, 0) } to { opacity: 1; transform: none } }
+@keyframes cms-zoomIn { from { opacity: 0; transform: scale(.82) } to { opacity: 1; transform: none } }
+@keyframes cms-zoomOut { from { opacity: 0; transform: scale(1.18) } to { opacity: 1; transform: none } }
+@keyframes cms-flip { from { opacity: 0; transform: perspective(900px) rotateX(70deg) } to { opacity: 1; transform: none } }
+@keyframes cms-rotate { from { opacity: 0; transform: rotate(-9deg) scale(.92) } to { opacity: 1; transform: none } }
+@keyframes cms-blur { from { opacity: 0; filter: blur(14px) } to { opacity: 1; filter: none } }
+@keyframes cms-bounce {
+  0% { opacity: 0; transform: translate3d(0, var(--a-dist, 24px), 0) }
+  55% { opacity: 1; transform: translate3d(0, calc(var(--a-dist, 24px) * -.35), 0) }
+  78% { transform: translate3d(0, calc(var(--a-dist, 24px) * .12), 0) }
+  100% { opacity: 1; transform: none }
+}
+@keyframes cms-failsafe { to { opacity: 1 } }
+
+.cms-anim { --a-d: 600ms; --a-delay: 0ms; --a-ease: ease; --a-stagger: 80ms; --a-kf: cms-fade; }
+/* hidden until revealed (only when JS runs) */
+.js .cms-anim:not(.cms-stagger-on):not(.cms-in) { opacity: 0; animation: cms-failsafe 0s 2.5s forwards; }
+.js .cms-stagger-on:not(.cms-in) .cms-st { opacity: 0; animation: cms-failsafe 0s 2.5s forwards; }
+/* `backwards` (not `both`): after the animation ends the element returns to normal styles, so hover transforms still work */
+.cms-anim.cms-in:not(.cms-stagger-on) { animation: var(--a-kf) var(--a-d) var(--a-ease) var(--a-delay) backwards; }
+.cms-stagger-on.cms-in .cms-st { animation: var(--a-kf) var(--a-d) var(--a-ease) calc(var(--a-delay) + var(--i, 0) * var(--a-stagger)) backwards; }
+
+/* ---- hover / press (devices that can hover) ---- */
+.cms-card, .cms-btn, .cms-img { transition: transform .28s cubic-bezier(.16, 1, .3, 1), box-shadow .28s, filter .28s; }
+@media (hover: hover) {
+  .cms-h-lift .cms-card:hover, .cms-h-lift .cms-btn:hover { transform: translateY(-4px); box-shadow: 0 12px 28px #0002; }
+  .cms-h-zoom .cms-card:hover, .cms-h-zoom .cms-btn:hover { transform: scale(1.04); }
+  .cms-h-zoom .cms-img:hover { transform: scale(1.07); }
+  .cms-h-glow .cms-card:hover, .cms-h-glow .cms-btn:hover { box-shadow: 0 0 0 3px #6366f188, 0 10px 30px #6366f155; }
+  .cms-h-brighten .cms-card:hover, .cms-h-brighten .cms-btn:hover, .cms-h-brighten .cms-img:hover { filter: brightness(1.1) saturate(1.05); }
+  .cms-h-tilt .cms-card:hover, .cms-h-tilt .cms-btn:hover { transform: perspective(700px) rotateX(3deg) rotateY(-5deg) scale(1.03); box-shadow: 0 14px 30px #0003; }
+}
+.cms-btn:active, .cms-card:active { transform: scale(.98); }
+
+/* ---- looping attention effects ---- */
+@keyframes cms-pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
+@keyframes cms-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+@keyframes cms-shake { 0%, 100% { transform: translateX(0) } 15%, 45%, 75% { transform: translateX(-5px) } 30%, 60%, 90% { transform: translateX(5px) } }
+@keyframes cms-wiggle { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-2.5deg) } 75% { transform: rotate(2.5deg) } }
+@keyframes cms-glowloop { 0%, 100% { filter: drop-shadow(0 0 0 #6366f100) } 50% { filter: drop-shadow(0 0 14px #6366f1aa) } }
+.cms-l-pulse { animation: cms-pulse 1.9s ease-in-out infinite; }
+.cms-l-float { animation: cms-float 3.2s ease-in-out infinite; }
+.cms-l-shake { animation: cms-shake 2.6s ease-in-out infinite; }
+.cms-l-wiggle { animation: cms-wiggle 2.2s ease-in-out infinite; }
+.cms-l-glow { animation: cms-glowloop 2.4s ease-in-out infinite; }
+
+/* ---- parallax: images inside [data-px] sections are nudged by ScrollFx ---- */
+[data-px] .cms-px { transform: translate3d(0, var(--py, 0px), 0) scale(1.18); will-change: transform; }
+
+/* ---- count-up and typewriter: hidden only until they start, with the same failsafe ---- */
+.js .cms-cu:not(.cms-on), .js .cms-tw:not(.cms-on) { visibility: hidden; animation: cms-reveal 0s 2.5s forwards; }
+@keyframes cms-reveal { to { visibility: visible } }
+.cms-caret::after { content: '|'; margin-left: 1px; animation: cms-blink 1s steps(1) infinite; }
+@keyframes cms-blink { 50% { opacity: 0 } }
+
+/* ---- page transition (applied to <main> of the website) ---- */
+@keyframes cms-page-slideUp { from { opacity: 0; transform: translate3d(0, 16px, 0) } to { opacity: 1; transform: none } }
+.cms-page-fade { animation: cms-fade .45s ease-out; }
+.cms-page-slideUp { animation: cms-page-slideUp .5s cubic-bezier(.16, 1, .3, 1); }
+
+/* ---- FAQ open/close ---- */
+details[open] > :not(summary) { animation: cms-slideUp .3s ease-out; --a-dist: 8px; }
+
+/* ---- dashboard polish ---- */
+@keyframes cms-pop { from { opacity: 0; transform: scale(.96) translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes cms-drawer { from { transform: translateX(-100%) } to { transform: none } }
+.cms-modal { animation: cms-pop .2s cubic-bezier(.16, 1, .3, 1); }
+.cms-drawer { animation: cms-drawer .25s cubic-bezier(.16, 1, .3, 1); }
+.cms-main > * { animation: cms-fade .25s ease-out; }
+.btn, .btn-ghost, .btn-danger { transition: background-color .15s, transform .1s, box-shadow .15s; }
+.btn:active, .btn-ghost:active, .btn-danger:active { transform: scale(.97); }
+.card { transition: border-color .2s, box-shadow .2s; }
+
+/* ---- visitors who ask for less motion get none ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  .js .cms-anim, .js .cms-stagger-on .cms-st { opacity: 1 !important; }
+  .js .cms-cu, .js .cms-tw { visibility: visible !important; }
+  [data-px] .cms-px { transform: scale(1.18) !important; }
+  .cms-l-pulse, .cms-l-float, .cms-l-shake, .cms-l-wiggle, .cms-l-glow { animation: none !important; }
+}

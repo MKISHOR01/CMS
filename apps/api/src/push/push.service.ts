@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { LogsService } from '../logs/logs.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 
 const EXPO_TOKEN = /^Expo(nent)?PushToken\[[\w-]{10,60}\]$/;
 export const isExpoToken = (t: string) => EXPO_TOKEN.test(t);
 
 @Injectable()
 export class PushService {
-  constructor(private prisma: PrismaService, private logs: LogsService) {}
+  constructor(private prisma: PrismaService, private logs: LogsService, private integrations: IntegrationsService) {}
 
   async register(token: string, platform: string, lang?: string) {
     await this.prisma.deviceToken.upsert({
@@ -38,13 +39,14 @@ export class PushService {
   async send(m: { title: string; body: string; screenKey?: string; lang?: string }, by: string) {
     const devices = await this.prisma.deviceToken.findMany({ where: m.lang ? { lang: m.lang } : {} });
     const url = process.env.EXPO_PUSH_URL ?? 'https://exp.host/--/api/v2/push/send';
+    const expoToken = (await this.integrations.resolved('push')).values.expoAccessToken as string | undefined;
     let failed = 0, sent = 0;
     for (let i = 0; i < devices.length; i += 100) {
       const chunk = devices.slice(i, i + 100);
       try {
         const res = await fetch(url, {
           method: 'POST', signal: AbortSignal.timeout(15000),
-          headers: { 'content-type': 'application/json', accept: 'application/json', ...(process.env.EXPO_ACCESS_TOKEN ? { authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` } : {}) },
+          headers: { 'content-type': 'application/json', accept: 'application/json', ...(expoToken ? { authorization: `Bearer ${expoToken}` } : {}) },
           body: JSON.stringify(chunk.map((d) => ({ to: d.token, title: m.title, body: m.body, sound: 'default', data: m.screenKey ? { screenKey: m.screenKey } : {} }))),
         });
         const json: any = await res.json().catch(() => ({}));

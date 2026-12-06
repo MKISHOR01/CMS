@@ -29,6 +29,11 @@ The Prisma client is generated for ONE engine. Local development uses `npx prism
 ### Changing the schema
 Edit `apps/api/prisma/schema.prisma`, run `npm run db:push -w @cms/api` locally, then `npm run db:postgres:sync -w @cms/api` and create a PostgreSQL migration (`prisma migrate dev --schema prisma/postgres/schema.prisma --name what_changed` against a throwaway PostgreSQL, or `npm run db:postgres:migration:sql` for a full dump). CI fails if the PostgreSQL twin is out of date.
 
+## Keys: environment or the Features & keys screen
+Everything except the three items below can be entered by a super admin in **Features & keys** (email, image storage, Expo token, site addresses). Precedence per field: saved there > environment variable > built-in default. So you can deploy with only the essentials and finish setup from the browser, or put everything in the environment and never use the screen.
+
+Always in the environment (never editable in the dashboard): `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`. Optional: `APP_ENCRYPTION_KEY` (a long random string used to encrypt saved secrets; set it before saving any, otherwise `JWT_REFRESH_SECRET` is used and rotating it makes saved secrets unreadable: re-enter them).
+
 ## Environment reference (API)
 See `apps/api/.env.example` (every variable is documented there). Required in production: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (32+ random characters each, different), `CORS_ORIGINS` (the website origin), `PUBLIC_BASE_URL`, `WEB_URL`, `ADMIN_URL`. The API refuses to start with placeholder secrets.
 
@@ -48,13 +53,18 @@ Default: local disk (`UPLOAD_DIR`, served at `/uploads`, resized at `/api/v1/img
 - [ ] `NEXT_PUBLIC_ADMIN_PATH` is something unguessable
 - [ ] HTTPS everywhere; `TRUST_PROXY=1` if behind a reverse proxy (otherwise rate limits see the proxy's IP)
 - [ ] `CORS_ORIGINS` lists only your website
-- [ ] SMTP configured (so password reset works) and tested with a real address
+- [ ] Email set up in Features & keys (or SMTP_* in the environment) and the "send test email" button succeeded
+- [ ] Feature switches reviewed: turn off what you do not use (push, analytics, data sources...)
 - [ ] Database backups scheduled and a restore tried
 - [ ] `ALLOW_PRIVATE_URLS` left unset (so data sources and webhooks cannot reach your internal network)
 - [ ] Grant technical tabs (Data sources, Push, Approvals) only to people who need them
+
+## Animations
+No setup or keys are needed. The website adds about 4 KB of script; Lottie (about 150 KB) loads only on pages that contain a Lottie section. Lottie animations must be reachable over https and are fetched by the visitor's browser or phone from the address you enter, so host them somewhere you trust. If a page ever feels slow on old phones, switch the preset to Subtle or Off, or turn the Animations feature off in Features & keys.
 
 ## Known limits
 - Login lockout, form and event rate limits are in memory: with several API instances each keeps its own counts (use Redis or a gateway rate limiter).
 - Dashboard tokens are in localStorage. Cookies would be stronger but need API and dashboard on the same site.
 - Preview links, push and the image resize cache assume a single API instance's disk for `.cache`.
+- App animations play once per screen visit and stagger the whole section, not item by item. Website page transitions replay on every full page load (navigation uses normal links).
 - Language choice on the website is a cookie (no per-language URLs), so search engines index the default language only.

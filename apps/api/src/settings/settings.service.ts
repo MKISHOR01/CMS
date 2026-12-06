@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { DEFAULT_LAYOUT, DEFAULT_LOG_SETTINGS, DEFAULT_SITE, LayoutSettings, DEFAULT_THEME, LogSettings, SiteSettings, Theme } from '@cms/shared';
+import { AnimationSettings, DEFAULT_ANIMATION_SETTINGS, DEFAULT_LAYOUT, DEFAULT_LOG_SETTINGS, DEFAULT_SITE, LayoutSettings, DEFAULT_THEME, LogSettings, SiteSettings, Theme } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { FeaturesService } from '../features/features.service';
 import { parseJson } from '../common/json';
 
-const DEFAULTS: Record<string, unknown> = { theme: DEFAULT_THEME, logs: DEFAULT_LOG_SETTINGS, site: DEFAULT_SITE, layout: DEFAULT_LAYOUT };
+const DEFAULTS: Record<string, unknown> = { theme: DEFAULT_THEME, logs: DEFAULT_LOG_SETTINGS, site: DEFAULT_SITE, layout: DEFAULT_LAYOUT, animations: DEFAULT_ANIMATION_SETTINGS };
 
 @Injectable()
 export class SettingsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private features: FeaturesService) {}
 
   async get<T = any>(key: string): Promise<T> {
     const row = await this.prisma.setting.findUnique({ where: { key } });
@@ -29,7 +30,13 @@ export class SettingsService {
     return merged;
   }
   theme() { return this.get<Theme>('theme'); }
+  animations() { return this.get<AnimationSettings>('animations'); }
   layout() { return this.get<LayoutSettings>('layout'); }
+  /** What visitors and editors should act on: with "Multiple languages" off only the main language exists. */
+  async effectiveSite(): Promise<SiteSettings> {
+    const site = await this.site();
+    return (await this.features.isOn('languages')) ? site : { ...site, languages: [site.defaultLanguage] };
+  }
   site() { return this.get<SiteSettings>('site'); }
   logs() { return this.get<LogSettings>('logs'); }
 }

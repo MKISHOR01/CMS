@@ -11,7 +11,7 @@ export type Role = (typeof ROLES)[number];
 export const WIDGET_TYPES = [
   'banner', 'carousel', 'text', 'image', 'button', 'grid', 'list', 'spacer', 'divider',
   'hero', 'cta', 'mediaText', 'features', 'testimonials', 'faq', 'stats', 'pricing',
-  'gallery', 'cardRail', 'video', 'embed', 'alert', 'chips', 'form',
+  'gallery', 'cardRail', 'video', 'embed', 'alert', 'chips', 'form', 'lottie',
 ] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -35,6 +35,8 @@ export interface WidgetStyle {
   fullBleed?: boolean;
   /** Web: max width in px (centered). */
   maxWidth?: number;
+  /** Animation overrides for this section (see animations.ts). */
+  animation?: import('./animations').WidgetAnimation;
 }
 
 export type ActionType = 'none' | 'navigate' | 'link';
@@ -97,8 +99,6 @@ export interface SiteSettings {
   contentWidth: 'full' | 'contained'; maxWidth: number; pagePadding: number;
   /** Language codes offered to visitors. The first listed must equal defaultLanguage. */
   languages: string[]; defaultLanguage: string;
-  /** When on, only super admins and users with the Approvals tab can publish; others request a review. */
-  requireApproval: boolean;
 }
 export const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English', hi: 'हिन्दी', es: 'Español', fr: 'Français', de: 'Deutsch', pt: 'Português', it: 'Italiano', ar: 'العربية',
@@ -108,7 +108,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 export const RTL_LANGUAGES = ['ar', 'ur', 'he', 'fa'];
 export const DEFAULT_SITE: SiteSettings = {
   siteName: 'My Site', homeScreenKey: 'home', contentWidth: 'full', maxWidth: 1200, pagePadding: 16,
-  languages: ['en'], defaultLanguage: 'en', requireApproval: false,
+  languages: ['en'], defaultLanguage: 'en',
 };
 
 /* ---------- Website header / footer ---------- */
@@ -138,8 +138,15 @@ export const DEFAULT_LAYOUT: LayoutSettings = {
   footer: { enabled: true, text: '', copyright: '© {year} {siteName}', columns: [], social: [], align: 'left' },
 };
 
+import type { FeatureFlags } from './features';
+import type { AnimationSettings } from './animations';
+
 export interface PublicConfig {
   layout: LayoutSettings;
+  /** Which optional features are on, so clients skip calls to features that are off. */
+  features: FeatureFlags;
+  /** Site-wide animation defaults. Ignored when features.animations is off. */
+  animations: AnimationSettings;
   theme: Theme;
   site: SiteSettings;
   screens: { key: string; name: string; icon?: string | null }[];
@@ -419,6 +426,17 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetCatalogEntry> = {
     ],
     defaults: { formKey: '', heading: '', description: '' },
   },
+  lottie: {
+    label: 'Animated illustration (Lottie)', description: 'A Lottie animation from a .json address (lottiefiles.com, or any https link)', supportsData: false,
+    fields: [
+      { name: 'url', label: 'Animation address (https://….json)', type: 'text', help: 'Download a free animation as JSON from lottiefiles.com, host it, and paste the link' },
+      { name: 'loop', label: 'Repeat', type: 'boolean' },
+      { name: 'autoplay', label: 'Start automatically', type: 'boolean' },
+      { name: 'speed', label: 'Speed (1 = normal)', type: 'number' },
+      { name: 'label', label: 'Description for screen readers', type: 'text' },
+    ],
+    defaults: { url: '', loop: true, autoplay: true, speed: 1, label: '' },
+  },
   chips: {
     label: 'Chips / tags', description: 'Row of pill buttons, e.g. categories', supportsData: false,
     fields: [
@@ -450,3 +468,5 @@ export const isVisibleAt = (r: Responsive | undefined, bp: Breakpoint) => r?.[bp
 export * from './forms';
 export * from './permissions';
 export * from './content';
+export * from './features';
+export * from './animations';
