@@ -361,6 +361,8 @@ model Customer {
   lastLoginAt  DateTime?
   addresses    Address[]
   orders       Order[]
+  bookings     Booking[]
+  storeOrders  StoreOrder[]
 }
 
 model Address {
@@ -422,4 +424,143 @@ model Order {
   @@index([customerId, placedAt])
   @@index([restaurantId, status, placedAt])
   @@index([status])
+}
+
+// Custom data: collections the super admin defines (see shared/records.ts)
+model DataModel {
+  id            String       @id @default(cuid())
+  key           String       @unique
+  name          String
+  pluralName    String
+  description   String?
+  fields        String       @default("[]") // RecordFieldDef[] JSON
+  titleField    String
+  subtitleField String?
+  imageField    String?
+  publicRead    Boolean      @default(true)
+  enabled       Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  records       DataRecord[]
+}
+
+model DataRecord {
+  id        String    @id @default(cuid())
+  modelId   String
+  model     DataModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  slug      String
+  title     String // copy of the title field, for lists and search
+  data      String    @default("{}") // JSON
+  published Boolean   @default(true)
+  sort      Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([modelId, slug])
+  @@index([modelId, published, sort])
+}
+
+// Bookings (appointments, classes, tables ...). Rules live in shared/bookings.ts
+model BookableService {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String?
+  image       String?
+  durationMin Int       @default(30)
+  price       Int       @default(0) // paise
+  capacity    Int       @default(1) // bookings that can share one slot
+  hours       String    @default("{}") // OpeningHours JSON
+  active      Boolean   @default(true)
+  sort        Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  bookings    Booking[]
+}
+
+model Booking {
+  id           String          @id @default(cuid())
+  number       String          @unique
+  serviceId    String
+  service      BookableService @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  customerId   String
+  customer     Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  startsAt     DateTime
+  endsAt       DateTime
+  // 1..capacity while the booking holds a place; null once cancelled. The unique index below is what stops double booking.
+  seat         Int?
+  status       String          @default("pending")
+  serviceName  String // snapshots, so later edits never change old bookings
+  price        Int
+  durationMin  Int
+  contactName  String?
+  note         String?
+  cancelReason String?
+  history      String          @default("[]")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([serviceId, startsAt, seat])
+  @@index([customerId, startsAt])
+  @@index([serviceId, startsAt])
+  @@index([status, startsAt])
+}
+
+// Online store (products, orders). Rules live in shared/store.ts
+model ProductCategory {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  sort     Int       @default(0)
+  products Product[]
+}
+
+model Product {
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  name         String
+  description  String?
+  image        String? // main picture
+  images       String           @default("[]") // more pictures, JSON array of addresses
+  categoryId   String?
+  category     ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  price        Int // paise
+  comparePrice Int? // "was" price, shown struck through
+  sku          String?
+  stock        Int? // null = not tracked (always available)
+  options      String           @default("[]") // OptionGroup[] JSON (size, colour ...)
+  active       Boolean          @default(true)
+  featured     Boolean          @default(false)
+  sort         Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([active, categoryId])
+  @@index([active, featured, sort])
+}
+
+model StoreOrder {
+  id            String   @id @default(cuid())
+  number        String   @unique
+  customerId    String
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  status        String   @default("placed")
+  items         String // snapshot: StoreOrderItem[] JSON
+  subtotal      Int
+  shipping      Int
+  tax           Int
+  total         Int
+  paymentMethod String
+  paymentStatus String   @default("pending")
+  address       String // snapshot JSON
+  note          String?
+  cancelReason  String?
+  carrier       String?
+  trackingCode  String?
+  history       String   @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
 }

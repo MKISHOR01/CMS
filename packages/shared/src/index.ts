@@ -12,7 +12,7 @@ export type Role = (typeof ROLES)[number];
 export const WIDGET_TYPES = [
   'banner', 'carousel', 'text', 'image', 'button', 'grid', 'list', 'spacer', 'divider',
   'hero', 'cta', 'mediaText', 'features', 'testimonials', 'faq', 'stats', 'pricing',
-  'gallery', 'cardRail', 'video', 'embed', 'alert', 'chips', 'form', 'lottie', 'restaurants', 'cuisines',
+  'gallery', 'cardRail', 'video', 'embed', 'alert', 'chips', 'form', 'lottie', 'restaurants', 'cuisines', 'dataList', 'bookableServices', 'products',
 ] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -154,7 +154,7 @@ export interface PublicConfig {
 }
 
 /* ---------- Widget catalog: drives admin forms & defaults ---------- */
-export type FieldType = 'text' | 'textarea' | 'number' | 'color' | 'image' | 'boolean' | 'select' | 'list' | 'form';
+export type FieldType = 'text' | 'textarea' | 'number' | 'color' | 'image' | 'boolean' | 'select' | 'list' | 'form' | 'model';
 export interface FieldDef {
   name: string; label: string; type: FieldType;
   options?: string[]; itemFields?: FieldDef[]; help?: string;
@@ -440,6 +440,40 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetCatalogEntry> = {
     ],
     defaults: { heading: 'Restaurants near you', sort: 'rating', vegOnly: false, limit: 8, layout: 'grid', columns: 4 },
   },
+  products: {
+    label: 'Products (store)', description: 'A grid of products from the store, filled in automatically', supportsData: false,
+    fields: [
+      { name: 'heading', label: 'Heading', type: 'text' },
+      { name: 'category', label: 'Only this category (optional, its address name)', type: 'text' },
+      { name: 'sort', label: 'Order', type: 'select', options: ['featured', 'newest', 'price_asc', 'price_desc'] },
+      { name: 'limit', label: 'How many', type: 'number' },
+      { name: 'layout', label: 'Layout', type: 'select', options: ['grid', 'rail'] },
+      { name: 'columns', label: 'Columns', type: 'number' },
+    ],
+    defaults: { heading: 'Our products', category: '', sort: 'featured', limit: 8, layout: 'grid', columns: 4 },
+  },
+  bookableServices: {
+    label: 'Bookable services', description: 'Cards for the services people can book. Each opens its own booking page', supportsData: false,
+    fields: [
+      { name: 'heading', label: 'Heading', type: 'text' },
+      { name: 'limit', label: 'How many', type: 'number' },
+      { name: 'layout', label: 'Layout', type: 'select', options: ['grid', 'rail'] },
+      { name: 'columns', label: 'Columns', type: 'number' },
+    ],
+    defaults: { heading: 'Book a service', limit: 8, layout: 'grid', columns: 3 },
+  },
+  dataList: {
+    label: 'Data list (custom collection)', description: 'Cards from one of your custom collections (courses, listings, products ...). Each card opens its own page', supportsData: false,
+    fields: [
+      { name: 'heading', label: 'Heading', type: 'text' },
+      { name: 'model', label: 'Collection', type: 'model', help: 'Create collections in Custom data' },
+      { name: 'sort', label: 'Order', type: 'select', options: ['manual', 'newest', 'title'] },
+      { name: 'limit', label: 'How many', type: 'number' },
+      { name: 'layout', label: 'Layout', type: 'select', options: ['grid', 'rail'] },
+      { name: 'columns', label: 'Columns', type: 'number' },
+    ],
+    defaults: { heading: '', model: '', sort: 'manual', limit: 6, layout: 'grid', columns: 3 },
+  },
   cuisines: {
     label: 'Cuisines (shop)', description: 'Round pictures of cuisines ("What\'s on your mind?") that open the restaurant list', supportsData: false,
     fields: [{ name: 'heading', label: 'Heading', type: 'text' }, { name: 'limit', label: 'How many', type: 'number' }],
@@ -490,3 +524,7 @@ export * from './content';
 export * from './features';
 export * from './animations';
 export * from './shop';
+export * from './modules';
+export * from './records';
+export * from './bookings';
+export * from './store';

@@ -48,7 +48,7 @@ export class ScreensController {
 
   @Post('screens') @Roles('admin')
   create(@Body() b: CreateScreenDto) {
-    if (RESERVED_SCREEN_KEYS.includes(b.key)) throw new BadRequestException(`"${b.key}" is used by the shop, please choose another key`);
+    if (RESERVED_SCREEN_KEYS.includes(b.key)) throw new BadRequestException(`"${b.key}" is used by the website itself, please choose another key`);
     return this.s.create(b);
   }
   @Patch('screens/:id') @Roles('admin')

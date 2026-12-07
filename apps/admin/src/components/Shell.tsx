@@ -20,6 +20,18 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
     { href: '/customers', label: 'Customers', perm: 'customers' },
     { href: '/shop-settings', label: 'Shop settings', perm: 'super' },
   ] },
+  { title: 'Store', items: [
+    { href: '/store-orders', label: 'Store orders', perm: 'storeOrders' },
+    { href: '/products', label: 'Products', perm: 'products' },
+    { href: '/store-settings', label: 'Store settings', perm: 'super' },
+  ] },
+  { title: 'Bookings', items: [
+    { href: '/bookings', label: 'Bookings', perm: 'bookings' },
+    { href: '/services', label: 'Bookable services', perm: 'services' },
+  ] },
+  { title: 'Data', items: [
+    { href: '/data', label: 'Custom data', perm: 'records' },
+  ] },
   { title: 'Content', items: [
     { href: '/content', label: 'Page content', perm: 'content' },
     { href: '/media', label: 'Media library', perm: 'media' },
@@ -42,6 +54,7 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
     { href: '/settings', label: 'Settings', perm: 'settings' },
     { href: '/users', label: 'Users & access', perm: 'super' },
     { href: '/features', label: 'Features & keys', perm: 'super' },
+    { href: '/templates', label: 'Starter templates', perm: 'super' },
   ] },
 ];
 const ALL = SECTIONS.flatMap((s) => s.items);

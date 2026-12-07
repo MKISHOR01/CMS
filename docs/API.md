@@ -56,6 +56,25 @@ Admin routes need a signed-in user holding the listed tab permission (`media, ma
 - Settings: `PUT /settings/commerce` (super admin).
 - Amounts are integer paise. Quote and order bodies carry only item ids, quantities and chosen option names.
 
+## Custom data and templates
+- Collections (`/data-models`): `GET` list/one need the `records` tab; `POST` (`{key, def}`), `PUT /:key`, `DELETE /:key` are super admin only. `def` has `name`, `pluralName`, `fields[]`, `titleField`, `subtitleField?`, `imageField?`, `publicRead`.
+- Records (`/records/:model`, `records` tab): `GET` (q, page, pageSize), `POST {data, published?, sort?}`, `PUT /:id`, `DELETE /:id`. Invalid data answers 400 with `errors` per field.
+- Public (no auth, switch `records`): `GET /public/data/:model` (q, page, pageSize, sort=manual|newest|title) and `GET /public/data/:model/:slug`. A missing, switched-off or private collection answers 404.
+- Templates (super admin): `GET /templates`, `POST /templates/:key/apply {makeHome?}` returns `{done[], skipped[]}`.
+
+## Visitor accounts and Bookings
+- `/account/auth/otp`, `/account/auth/verify`, `GET|PATCH /account/me`, `POST /account/logout-all` (visitor token). Switch `accounts`.
+- Public (switch `bookings`): `GET /bookings/services`, `/bookings/services/:idOrSlug`, `/bookings/services/:idOrSlug/slots?date=`.
+- Visitor: `POST /bookings {serviceId, startsAt, note?, name?}` (409 if the time is gone or not offered), `GET /bookings/mine`, `POST /bookings/:id/cancel`.
+- Staff: `GET|POST /bookings-admin/services`, `PATCH|DELETE /bookings-admin/services/:id` (`services` tab); `GET /bookings-admin/bookings?status&date&serviceId`, `POST /bookings-admin/bookings/:id/status {status, reason?}` (`bookings` tab; cancelling needs a reason).
+- `PUT /settings/bookings` (super admin).
+
+## Online store
+- Public (switch `store`): `GET /store/config`, `/store/categories`, `/store/products` (q, category, sort=featured|newest|price_asc|price_desc, page, pageSize), `/store/products/:slug` (never exposes exact stock).
+- Visitor token: `POST /store/quote {lines:[{productId, qty, choices}]}`, `POST /store/orders {lines, addressId, paymentMethod, note?}`, `GET /store/orders[/:id]`, `POST /store/orders/:id/cancel` (only while `placed`). Addresses: `GET|POST /account/addresses`, `PATCH|DELETE /account/addresses/:id`.
+- Staff: `/store-admin/categories`, `/store-admin/products` (`products` tab), `GET /store-admin/orders?status&q`, `POST /store-admin/orders/:id/status {status, reason?, carrier?, trackingCode?}` (`storeOrders` tab; cancel and reject need a reason).
+- `PUT /settings/store` (super admin).
+
 ## Example
 ```bash
 curl localhost:4000/api/v1/public/screens/home

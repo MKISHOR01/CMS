@@ -1,12 +1,12 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Put, UseGuards } from '@nestjs/common';
-import { PermissionKey, sanitizeAnimationSettings, sanitizeCommerce } from '@cms/shared';
+import { PermissionKey, sanitizeAnimationSettings, sanitizeBookingSettings, sanitizeCommerce, sanitizeStoreSettings } from '@cms/shared';
 import { CurrentUser, JwtAuthGuard, RolesGuard } from '../common/auth';
 import { SettingsService } from './settings.service';
 import { FeaturesService } from '../features/features.service';
 
 /** Which tab owns each setting. Reading is open to every signed-in user (editors preview with the theme). */
 /** 'super' = only a super admin may change it (it affects every page on every device). */
-const OWNER: Record<string, PermissionKey | 'super'> = { theme: 'theme', layout: 'layout', site: 'settings', logs: 'settings', animations: 'super', commerce: 'super' };
+const OWNER: Record<string, PermissionKey | 'super'> = { theme: 'theme', layout: 'layout', site: 'settings', logs: 'settings', animations: 'super', commerce: 'super', bookings: 'super', store: 'super' };
 
 @Controller('settings')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -32,6 +32,16 @@ export class SettingsController {
     }
     if (k === 'commerce') {
       const r = sanitizeCommerce({ ...(await this.settings.commerce()), ...body });
+      if (r.errors.length) throw new BadRequestException(r.errors);
+      return this.settings.set(k, r.value as any);
+    }
+    if (k === 'store') {
+      const r = sanitizeStoreSettings({ ...(await this.settings.store()), ...body });
+      if (r.errors.length) throw new BadRequestException(r.errors);
+      return this.settings.set(k, r.value as any);
+    }
+    if (k === 'bookings') {
+      const r = sanitizeBookingSettings({ ...(await this.settings.bookings()), ...body });
       if (r.errors.length) throw new BadRequestException(r.errors);
       return this.settings.set(k, r.value as any);
     }

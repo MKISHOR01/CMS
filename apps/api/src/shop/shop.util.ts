@@ -16,9 +16,8 @@ export const restaurantCard = (r: any, tz: string, extra: { distanceKm?: number 
   };
 };
 
-export const addressDto = (a: any): AddressDto => ({
-  id: a.id, label: a.label, line1: a.line1, line2: a.line2, landmark: a.landmark, city: a.city, pincode: a.pincode, lat: a.lat, lng: a.lng, phone: a.phone, isDefault: a.isDefault,
-});
+export { addressDto } from '../accounts/addresses.service';
+import { addressDto } from '../accounts/addresses.service';
 
 export const orderDto = (o: any): OrderDto => ({
   id: o.id, number: o.number, status: o.status as OrderStatus,

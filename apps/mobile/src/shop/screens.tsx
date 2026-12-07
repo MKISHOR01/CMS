@@ -6,18 +6,20 @@ import {
 } from '@cms/shared';
 import { ShopError, shopApi } from './api';
 import { useShop } from './store';
+import { accountApi, useAccount } from '../account';
 import { Btn, Err, Field, Pic, RestaurantTile, VegMark } from './ui';
 
 export type Route =
   | { name: 'restaurants'; cuisine?: string; q?: string }
   | { name: 'restaurant'; slug: string }
   | { name: 'search' } | { name: 'cart' } | { name: 'orders' } | { name: 'order'; id: string }
-  | { name: 'account' } | { name: 'login'; then?: Route };
+  | { name: 'account' } | { name: 'login'; then?: Route }
+  | { name: 'services' } | { name: 'service'; slug: string } | { name: 'my-bookings' };
 export interface Nav { go: (r: Route) => void; back: () => void; replace: (r: Route) => void; home: () => void }
 
-const Muted = ({ children }: { children: React.ReactNode }) => { const { theme } = useShop(); return <Text style={{ color: theme.mutedText }}>{children}</Text>; };
-const Card = ({ children }: { children: React.ReactNode }) => { const { theme } = useShop(); return <View style={{ backgroundColor: theme.surface, borderRadius: theme.radius, borderWidth: 1, borderColor: '#0001', padding: 14, gap: 6 }}>{children}</View>; };
-const H = ({ children }: { children: React.ReactNode }) => { const { theme } = useShop(); return <Text style={{ fontSize: 22, fontWeight: '800', color: theme.text }}>{children}</Text>; };
+const Muted = ({ children }: { children: React.ReactNode }) => { const { theme } = useAccount(); return <Text style={{ color: theme.mutedText }}>{children}</Text>; };
+const Card = ({ children }: { children: React.ReactNode }) => { const { theme } = useAccount(); return <View style={{ backgroundColor: theme.surface, borderRadius: theme.radius, borderWidth: 1, borderColor: '#0001', padding: 14, gap: 6 }}>{children}</View>; };
+const H = ({ children }: { children: React.ReactNode }) => { const { theme } = useAccount(); return <Text style={{ fontSize: 22, fontWeight: '800', color: theme.text }}>{children}</Text>; };
 
 /** Loads once and shows a spinner or the error with a retry. */
 function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
@@ -193,19 +195,19 @@ function OptionSheet({ item, onClose, onAdd }: { item: MenuItemDto; onClose: () 
 
 /* ---------------------------------- login ---------------------------------- */
 export function LoginScreen({ route, nav }: { route: Extract<Route, { name: 'login' }>; nav: Nav }) {
-  const { signIn } = useShop();
+  const { signIn } = useAccount();
   const [phone, setPhone] = useState(''); const [code, setCode] = useState(''); const [name, setName] = useState('');
   const [step, setStep] = useState<'phone' | 'code'>('phone'); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   async function send() {
     if (!normalizePhone(phone)) return setErr('Enter a valid 10-digit mobile number');
     setBusy(true); setErr('');
-    try { await shopApi('/auth/otp', { body: { phone } }); setStep('code'); } catch (e: any) { setErr(e.message); }
+    try { await accountApi('/auth/otp', { body: { phone } }); setStep('code'); } catch (e: any) { setErr(e.message); }
     setBusy(false);
   }
   async function verify() {
     setBusy(true); setErr('');
     try {
-      const r = await shopApi('/auth/verify', { body: { phone, code, name: name || undefined } });
+      const r = await accountApi('/auth/verify', { body: { phone, code, name: name || undefined } });
       await signIn(r.token, r.customer);
       route.then ? nav.replace(route.then) : nav.home();
     } catch (e: any) { setErr(e.message); setBusy(false); }

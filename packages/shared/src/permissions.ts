@@ -6,7 +6,7 @@ import type { Role } from './index';
 
 export const PERMISSION_KEYS = [
   'content', 'media', 'master', 'submissions', 'analytics', 'orders', 'menu',
-  'screens', 'approvals', 'push', 'restaurants', 'customers', 'forms', 'layout', 'theme', 'datasources', 'logs', 'settings',
+  'screens', 'approvals', 'push', 'restaurants', 'customers', 'records', 'bookings', 'services', 'products', 'storeOrders', 'forms', 'layout', 'theme', 'datasources', 'logs', 'settings',
 ] as const;
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 
@@ -17,6 +17,11 @@ export const PERMISSION_INFO: Record<PermissionKey, PermissionInfo> = {
   orders: { label: 'Orders', description: 'See and process incoming orders', group: 'content' },
   menu: { label: 'Menu & prices', description: 'Edit dishes, prices and availability', group: 'content' },
   restaurants: { label: 'Restaurants & cuisines', description: 'Create restaurants, delivery areas, hours and cuisines', group: 'technical' },
+  records: { label: 'Custom data', description: 'Add and edit the records of collections the super admin created (courses, listings, products ...)', group: 'content' },
+  bookings: { label: 'Bookings', description: 'See and confirm incoming bookings, cancel or mark them done', group: 'content' },
+  services: { label: 'Bookable services', description: 'Create services, their duration, price and weekly hours', group: 'technical' },
+  products: { label: 'Store products', description: 'Add products, prices, pictures and stock', group: 'content' },
+  storeOrders: { label: 'Store orders', description: 'See and process store orders, mark them packed, shipped or delivered', group: 'content' },
   customers: { label: 'Customers', description: 'See registered customers and their orders', group: 'technical' },
   analytics: { label: 'Analytics', description: 'See page views, taps and form results', group: 'content' },
   approvals: { label: 'Approvals', description: 'Review and approve publish requests', group: 'technical' },

@@ -3,9 +3,10 @@
  * Both lists drive the "Features & keys" screen, so adding an entry here is enough to show it there.
  */
 
+import { MODULE_TAB_FEATURE } from './modules';
 export const FEATURE_KEYS = [
   'scheduling', 'languages', 'approvals', 'previewLinks', 'forms', 'formNotifications',
-  'masterData', 'dataSources', 'analytics', 'push', 'twoFactor', 'passwordReset', 'animations', 'shop',
+  'masterData', 'dataSources', 'analytics', 'push', 'twoFactor', 'passwordReset', 'animations', 'shop', 'records', 'bookings', 'accounts', 'store',
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type FeatureFlags = Record<FeatureKey, boolean>;
@@ -13,7 +14,7 @@ export type FeatureFlags = Record<FeatureKey, boolean>;
 /** Everything on except approvals (it changes how people publish, so it is opt-in). */
 export const DEFAULT_FEATURES: FeatureFlags = {
   scheduling: true, languages: true, approvals: false, previewLinks: true, forms: true, formNotifications: true,
-  masterData: true, dataSources: true, analytics: true, push: true, twoFactor: true, passwordReset: true, animations: true, shop: true,
+  masterData: true, dataSources: true, analytics: true, push: true, twoFactor: true, passwordReset: true, animations: true, shop: true, records: true, bookings: true, accounts: true, store: true,
 };
 
 export type IntegrationKey = 'email' | 'storage' | 'push' | 'urls' | 'sms';
@@ -83,11 +84,15 @@ export const INTEGRATIONS: Record<IntegrationKey, IntegrationInfo> = {
 };
 
 export interface FeatureNeed { integration: IntegrationKey; field: string; reason: string; /** false = works without it, but worse */ required: boolean }
-export interface FeatureInfo { label: string; description: string; group: 'Shop' | 'Content' | 'Forms & data' | 'Mobile & reach' | 'Sign-in'; needs: FeatureNeed[]; note?: string }
+export interface FeatureInfo { label: string; description: string; group: 'Modules' | 'Content' | 'Forms & data' | 'Mobile & reach' | 'Sign-in'; needs: FeatureNeed[]; note?: string }
 
 export const FEATURES: Record<FeatureKey, FeatureInfo> = {
   animations: { label: 'Animations', description: 'Entrance, hover, scroll and carousel animations on the website and in the app. Tune them in Animations.', group: 'Content', needs: [], note: 'Turning it off removes all motion. Sections simply appear. Your settings are kept.' },
-  shop: { label: 'KK Shop (ordering)', description: 'Restaurants, menus, cart, checkout and orders on the website and in the app.', group: 'Shop', needs: [{ integration: 'sms', field: 'url', reason: 'so customers can receive their login code by SMS (in development the code appears in Logs)', required: true }], note: 'Turning it off hides the shop pages and stops new orders. Restaurants, menus and past orders are kept.' },
+  shop: { label: 'KK Shop (ordering)', description: 'Restaurants, menus, cart, checkout and orders on the website and in the app.', group: 'Modules', needs: [{ integration: 'sms', field: 'url', reason: 'so customers can receive their login code by SMS (in development the code appears in Logs)', required: true }], note: 'Turning it off hides the shop pages and stops new orders. Restaurants, menus and past orders are kept.' },
+  records: { label: 'Custom data', description: 'Collections you define yourself (courses, listings, products, events ...) with list and detail pages on the website and in the app.', group: 'Modules', needs: [], note: 'Turning it off hides the tab, the public data pages and the list sections. Records are kept.' },
+  bookings: { label: 'Bookings', description: 'Appointments, classes, tables or rentals: services with weekly hours, bookable slots, and a list for your team to confirm.', group: 'Modules', needs: [{ integration: 'sms', field: 'url', reason: 'so customers can receive their login code', required: false }], note: 'Turning it off hides the tab and the booking pages. Existing bookings are kept.' },
+  accounts: { label: 'Visitor accounts', description: 'Lets visitors sign in with their phone number and a one-time code. Used by Bookings, Food ordering and other modules.', group: 'Sign-in', needs: [{ integration: 'sms', field: 'url', reason: 'to send the login code (without it, codes only appear in Logs during development)', required: false }], note: 'Turning it off stops visitor sign-in on the website and in the mobile app. Browsing still works; ordering and booking need sign-in.' },
+  store: { label: 'Online store', description: 'Products, cart, checkout and orders for any kind of goods (clothes, gifts, groceries ...). Cash on delivery now; payment gateways can be added later.', group: 'Modules', needs: [{ integration: 'sms', field: 'url', reason: 'so customers can receive their login code', required: false }], note: 'Turning it off hides the tabs, the store pages and the product sections. Products and orders are kept.' },
   scheduling: { label: 'Scheduled content', description: 'Sections can appear and disappear on set dates.', group: 'Content', needs: [], note: 'Turning it off shows every section regardless of its dates. The dates are kept.' },
   languages: { label: 'Multiple languages', description: 'Translate pages and show a language switcher. Choose the languages in Settings.', group: 'Content', needs: [], note: 'Turning it off serves only the main language. Translations are kept.' },
   approvals: { label: 'Approval before publishing', description: 'People without the Approvals tab send a request; a reviewer approves it.', group: 'Content', needs: [{ integration: 'email', field: 'host', reason: 'to email reviewers and writers about requests and decisions', required: false }] },
@@ -104,6 +109,6 @@ export const FEATURES: Record<FeatureKey, FeatureInfo> = {
 
 /** Which dashboard tab belongs to which switchable feature (tabs without an entry are always available). */
 export const TAB_FEATURE: Partial<Record<string, FeatureKey>> = {
-  orders: 'shop', menu: 'shop', restaurants: 'shop', customers: 'shop',
+  ...MODULE_TAB_FEATURE,
   master: 'masterData', submissions: 'forms', forms: 'forms', analytics: 'analytics', push: 'push', approvals: 'approvals', datasources: 'dataSources',
 };

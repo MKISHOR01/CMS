@@ -10,7 +10,7 @@ export const CONTENT_HIDDEN_FIELDS = ['titleKey', 'subtitleKey', 'imageKey'];
 
 export function contentFields(type: WidgetType | string): FieldDef[] {
   const entry = (WIDGET_CATALOG as Record<string, { fields: FieldDef[] }>)[type];
-  return entry ? entry.fields.filter((f) => !CONTENT_HIDDEN_FIELDS.includes(f.name) && f.type !== 'form') : [];
+  return entry ? entry.fields.filter((f) => !CONTENT_HIDDEN_FIELDS.includes(f.name) && f.type !== 'form' && f.type !== 'model') : [];
 }
 
 const MAX_TEXT = 5000;

@@ -1,10 +1,17 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useShop } from './store';
+import { MyBookingsScreen, PlainAccountScreen, ServiceScreen, ServicesScreen } from '../booking/screens';
 import { AccountScreen, CartScreen, LoginScreen, Nav, OrderScreen, OrdersScreen, RestaurantScreen, RestaurantsScreen, Route, SearchScreen } from './screens';
 
-export const routeTitle = (r: Route) => ({ restaurants: r.name === 'restaurants' && r.cuisine ? `${r.cuisine}` : 'Restaurants', restaurant: 'Menu', search: 'Search', cart: 'Your cart', orders: 'Your orders', order: 'Order', account: 'Account', login: 'Log in' }[r.name]);
+export const routeTitle = (r: Route) => ({ restaurants: r.name === 'restaurants' && r.cuisine ? `${r.cuisine}` : 'Restaurants', restaurant: 'Menu', search: 'Search', cart: 'Your cart', orders: 'Your orders', order: 'Order', account: 'Account', login: 'Log in', services: 'Book a service', service: 'Book', 'my-bookings': 'My bookings' }[r.name]);
 
+/** Turns a link such as "book:haircut" or "bookings" into a booking route. Returns null for anything else. */
+export function parseBookingLink(link: string): Route | null {
+  const m = link.match(/^book:([\w-]+)$/);
+  if (m) return { name: 'service', slug: m[1] };
+  return link === 'book:' || link === 'book' ? { name: 'services' } : link === 'my-bookings' ? { name: 'my-bookings' } : null;
+}
 /** Turns a link such as "shop:restaurant/biryani-house" or "shop:restaurants?cuisine=Pizza" into a route. */
 export function parseShopLink(link: string): Route | null {
   const m = link.match(/^shop:([a-z]+)(?:\/([^?]*))?(?:\?(.*))?$/);
@@ -19,7 +26,7 @@ export function parseShopLink(link: string): Route | null {
   return null;
 }
 
-export function ShopRoute({ route, nav }: { route: Route; nav: Nav }) {
+export function ShopRoute({ route, nav, shopOn, bookingsOn }: { route: Route; nav: Nav; shopOn: boolean; bookingsOn: boolean }) {
   switch (route.name) {
     case 'restaurants': return <RestaurantsScreen route={route} nav={nav} />;
     case 'restaurant': return <RestaurantScreen slug={route.slug} nav={nav} />;
@@ -27,7 +34,10 @@ export function ShopRoute({ route, nav }: { route: Route; nav: Nav }) {
     case 'cart': return <CartScreen nav={nav} />;
     case 'orders': return <OrdersScreen nav={nav} />;
     case 'order': return <OrderScreen id={route.id} nav={nav} />;
-    case 'account': return <AccountScreen nav={nav} />;
+    case 'account': return shopOn ? <AccountScreen nav={nav} /> : <PlainAccountScreen nav={nav} bookingsOn={bookingsOn} />;
+    case 'services': return <ServicesScreen nav={nav} />;
+    case 'service': return <ServiceScreen slug={route.slug} nav={nav} />;
+    case 'my-bookings': return <MyBookingsScreen nav={nav} />;
     case 'login': return <LoginScreen route={route} nav={nav} />;
   }
 }

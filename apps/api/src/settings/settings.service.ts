@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { AnimationSettings, CommerceSettings, DEFAULT_ANIMATION_SETTINGS, DEFAULT_COMMERCE, DEFAULT_LAYOUT, DEFAULT_LOG_SETTINGS, DEFAULT_SITE, LayoutSettings, DEFAULT_THEME, LogSettings, SiteSettings, Theme } from '@cms/shared';
+import { AnimationSettings, BookingSettings, CommerceSettings, DEFAULT_STORE_SETTINGS, StoreSettings, DEFAULT_BOOKING_SETTINGS, DEFAULT_ANIMATION_SETTINGS, DEFAULT_COMMERCE, DEFAULT_LAYOUT, DEFAULT_LOG_SETTINGS, DEFAULT_SITE, LayoutSettings, DEFAULT_THEME, LogSettings, SiteSettings, Theme } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../features/features.service';
 import { parseJson } from '../common/json';
 
-const DEFAULTS: Record<string, unknown> = { theme: DEFAULT_THEME, logs: DEFAULT_LOG_SETTINGS, site: DEFAULT_SITE, layout: DEFAULT_LAYOUT, animations: DEFAULT_ANIMATION_SETTINGS, commerce: DEFAULT_COMMERCE };
+const DEFAULTS: Record<string, unknown> = { theme: DEFAULT_THEME, logs: DEFAULT_LOG_SETTINGS, site: DEFAULT_SITE, layout: DEFAULT_LAYOUT, animations: DEFAULT_ANIMATION_SETTINGS, commerce: DEFAULT_COMMERCE, bookings: DEFAULT_BOOKING_SETTINGS, store: DEFAULT_STORE_SETTINGS };
 
 @Injectable()
 export class SettingsService {
@@ -31,6 +31,8 @@ export class SettingsService {
   }
   theme() { return this.get<Theme>('theme'); }
   commerce() { return this.get<CommerceSettings>('commerce'); }
+  store() { return this.get<StoreSettings>('store'); }
+  bookings() { return this.get<BookingSettings>('bookings'); }
   animations() { return this.get<AnimationSettings>('animations'); }
   layout() { return this.get<LayoutSettings>('layout'); }
   /** What visitors and editors should act on: with "Multiple languages" off only the main language exists. */

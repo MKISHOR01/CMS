@@ -116,6 +116,16 @@ A **super admin** can open everything. Everyone else only sees the tabs a super 
 
 New **admin** users start with Page content, Media library, Master data and Form entries only. New **editor** users start with Screens. Existing users keep these defaults until a super admin edits their access.
 
+## One platform, many kinds of apps
+This is a general platform, not a food app. The core (screens, widgets, forms, media, themes, languages, roles, analytics, push) works for any site or app. On top of it:
+- **Starter templates** (Starter templates in the dashboard): Blog/news, Business directory, Courses, Food delivery. One click adds the modules, collections, sample content and pages. It never changes or deletes what you already have.
+- **Custom data**: define your own collections (courses, listings, products, events ...) with no code. They get list and detail pages on the website, a "Data list" section for any screen, and a public API.
+- **Modules** for behaviour that needs code (food ordering is one). Each is switched on or off in Features & keys. See [docs/MODULES.md](docs/MODULES.md) to add one.
+
+**Bookings** (new): appointments, classes, tables. Switch it on in Features & keys, or apply the "Appointments" starter. See [docs/MODULES.md](docs/MODULES.md#bookings-module).
+
+**Online store** (new): products, cart, cash-on-delivery checkout, stock and order tracking for any goods. Switch it on in Features & keys, or apply the "Online store" starter. See [docs/MODULES.md](docs/MODULES.md#online-store-module-commerce). **Bookings** now also work in the mobile app.
+
 ## KK Shop (food ordering)
 A Swiggy-style marketplace built on the CMS: restaurants, menus with options, cart, checkout, order tracking, in the website and the mobile app. Brand "KK Shop", currency ₹, **cash on delivery only**.
 ```bash
@@ -142,6 +152,7 @@ Covers login limits, token rotation, password reset, two-step login, the permiss
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/API.md](docs/API.md)
 - [docs/ADDING_A_WIDGET.md](docs/ADDING_A_WIDGET.md)
+- [docs/MODULES.md](docs/MODULES.md): how the platform is organised and how to add a module or a collection
 - [docs/SHOP.md](docs/SHOP.md): KK Shop rules, API and how to add a payment gateway
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): PostgreSQL, Docker, email, S3, push, security checklist
 

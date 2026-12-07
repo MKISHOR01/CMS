@@ -1,14 +1,14 @@
 import React from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { RestaurantCard as Card, formatMoney } from '@cms/shared';
-import { useShop } from './store';
+import { useAccount } from '../account';
 import { optimizeImage } from '../api';
 
 export const Pic = ({ uri, style }: { uri?: string | null; style: any }) =>
   uri ? <Image source={{ uri: optimizeImage(uri, 800) }} style={style} resizeMode="cover" /> : <View style={[style, { backgroundColor: '#e2e8f0' }]} />;
 
 export const Btn = ({ label, onPress, busy, outline, danger, disabled }: { label: string; onPress: () => void; busy?: boolean; outline?: boolean; danger?: boolean; disabled?: boolean }) => {
-  const { theme } = useShop();
+  const { theme } = useAccount();
   const c = danger ? '#b91c1c' : theme.primary;
   return (
     <Pressable accessibilityRole="button" disabled={busy || disabled} onPress={onPress}
@@ -19,7 +19,7 @@ export const Btn = ({ label, onPress, busy, outline, danger, disabled }: { label
 };
 
 export const Field = (p: TextInputProps & { label: string }) => {
-  const { theme } = useShop();
+  const { theme } = useAccount();
   const { label, ...rest } = p;
   return (
     <View style={{ gap: 4 }}>
@@ -38,7 +38,7 @@ export const VegMark = ({ veg }: { veg: boolean }) => (
 );
 
 export function RestaurantTile({ r, onPress, width }: { r: Card; onPress: () => void; width?: number }) {
-  const { theme } = useShop();
+  const { theme } = useAccount();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={{ width, backgroundColor: theme.surface, borderRadius: theme.radius, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: '#0003', opacity: r.open ? 1 : 0.65 }}>
       <View>

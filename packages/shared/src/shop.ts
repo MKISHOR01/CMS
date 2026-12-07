@@ -219,7 +219,7 @@ export function normalizePhone(input: string): string | null {
 }
 
 /** Page names the storefront uses. A CMS screen cannot take these keys, or it would be unreachable. */
-export const RESERVED_SCREEN_KEYS = ['restaurants', 'restaurant', 'cart', 'checkout', 'orders', 'account', 'login', 'preview', 'search', 'api', 'uploads', '_next', 'admin-app'];
+export { RESERVED_SCREEN_KEYS } from './modules';
 
 /* --------------------------- public shapes (website and app) --------------------------- */
 export interface RestaurantCard {

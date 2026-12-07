@@ -4,6 +4,7 @@ import { randomInt, timingSafeEqual } from 'crypto';
 import { normalizePhone } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { LogsService } from '../logs/logs.service';
+import { SettingsService } from '../settings/settings.service';
 import { Limiter } from '../common/limiter';
 import { sha256 } from '../common/crypto';
 import { SmsService } from './sms.service';
@@ -21,7 +22,7 @@ export class CustomerAuthService {
   private phoneLimit = new Limiter(3, 10 * 60_000);    // 3 codes per number per 10 minutes
   private ipLimit = new Limiter(10, 10 * 60_000);       // 10 codes per IP per 10 minutes
   private verifyIpLimit = new Limiter(30, 10 * 60_000);
-  constructor(private prisma: PrismaService, private jwt: JwtService, private sms: SmsService, private logs: LogsService) {}
+  constructor(private prisma: PrismaService, private jwt: JwtService, private sms: SmsService, private logs: LogsService, private settings: SettingsService) {}
 
   private tooMany(): never { throw new HttpException('Too many attempts. Please wait a few minutes and try again.', HttpStatus.TOO_MANY_REQUESTS); }
 
@@ -37,7 +38,8 @@ export class CustomerAuthService {
     if (process.env.NODE_ENV === 'production' && !(await this.sms.configured())) throw new ServiceUnavailableException('Login by SMS is not available right now. Please try again later.');
     await this.prisma.otpCode.updateMany({ where: { phone, usedAt: null }, data: { usedAt: new Date() } }); // older codes stop working
     await this.prisma.otpCode.create({ data: { phone, codeHash: sha256(`${phone}:${code}`), expiresAt: new Date(Date.now() + OTP_TTL_MS) } });
-    const sent = await this.sms.send(phone, `${code} is your KK Shop login code. It is valid for 5 minutes. Do not share it with anyone.`);
+    const brand = ((await this.settings.site()).siteName || 'Your').slice(0, 40);
+    const sent = await this.sms.send(phone, `${code} is your ${brand} login code. It is valid for 5 minutes. Do not share it with anyone.`);
     if (!sent.ok) throw new ServiceUnavailableException('We could not send the code. Please try again in a moment.');
     return { ok: true, resendInSeconds: 30 };
   }

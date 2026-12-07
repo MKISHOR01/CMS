@@ -44,6 +44,20 @@ function FormPicker({ value, onChange }: { value?: string; onChange: (v: string)
   );
 }
 
+function ModelPicker({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+  const [models, setModels] = useState<{ key: string; name: string; enabled: boolean }[] | null>(null);
+  useEffect(() => { api<{ key: string; name: string; enabled: boolean }[]>('/data-models').then(setModels).catch(() => setModels([])); }, []);
+  if (models === null) return <input className="input" disabled placeholder="Loading…" />;
+  const known = models.some((m) => m.key === value);
+  return (
+    <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Select a collection…</option>
+      {value && !known && <option value={value}>{value} (not found)</option>}
+      {models.map((m) => <option key={m.key} value={m.key}>{m.name} ({m.key}){m.enabled ? '' : ' - off'}</option>)}
+    </select>
+  );
+}
+
 const TYPE_LABEL: Record<string, string> = { none: 'None', navigate: 'Go to a screen', link: 'Open a link (URL)' };
 
 /** Value input whose mode follows the sibling action-type field. */
@@ -62,7 +76,7 @@ function ActionValue({ mode, value, onChange }: { mode: string; value?: string; 
   return <input className="input" placeholder="https://example.com, mailto:, tel: or /path" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
 }
 
-function ImageInput({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+export function ImageInput({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
   const [picking, setPicking] = useState(false);
   async function upload(f?: File) {
     if (!f) return;
@@ -100,6 +114,7 @@ export function Field({ def, value, onChange }: { def: FieldDef; value: any; onC
           {def.options?.map((o) => <option key={o} value={o}>{TYPE_LABEL[o] ?? o}</option>)}
         </select>
       );
+    case 'model': return <ModelPicker value={value} onChange={onChange} />;
     case 'form': return <FormPicker value={value} onChange={onChange} />;
     case 'image': return <ImageInput value={value} onChange={onChange} />;
     case 'list': {

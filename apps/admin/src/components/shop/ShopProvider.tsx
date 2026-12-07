@@ -1,11 +1,12 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Theme } from '@cms/shared';
-import { customerToken, shopApi } from '@/lib/shop-api';
+import { shopApi } from '@/lib/shop-api';
+import { Customer, useAccount } from '../account/AccountProvider';
+export type { Customer };
 
 export interface CartLine { key: string; itemId: string; name: string; isVeg: boolean; qty: number; unit: number; choices: Record<string, string[]>; choiceText: string }
 export interface Cart { restaurant: { id: string; slug: string; name: string } | null; lines: CartLine[] }
-export interface Customer { id: string; phone: string; name: string | null; email: string | null }
 export interface Place { lat: number; lng: number; label?: string }
 interface ShopConfig { symbol: string; tipOptions: number[]; paymentMethods: { key: string; label: string }[]; maxQtyPerItem: number; freeDeliveryAbove: number }
 
@@ -28,19 +29,14 @@ const lineKey = (itemId: string, choices: Record<string, string[]>) => `${itemId
 /** Cart, customer session and location for the shop pages. The cart lives in the browser until an order is placed. */
 export default function ShopProvider({ theme, children }: { theme: Theme; children: React.ReactNode }) {
   const [cart, setCart] = useState<Cart>(EMPTY);
-  const [customer, setCustomer] = useState<Customer | null>(null);
+  const { customer, ready, signIn, signOut, refreshCustomer } = useAccount(); // the signed-in visitor is shared with other modules
   const [config, setConfig] = useState<ShopConfig | null>(null);
   const [place, setPlaceState] = useState<Place | null>(null);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try { const c = JSON.parse(localStorage.getItem(CART_KEY) ?? 'null'); if (c?.lines) setCart(c); } catch { /* corrupt cart: start empty */ }
     try { const p = JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null'); if (p?.lat) setPlaceState(p); } catch { /* ignore */ }
     shopApi('/config').then(setConfig).catch(() => undefined);
-    const onOut = () => setCustomer(null);
-    window.addEventListener('kk-signed-out', onOut);
-    if (customerToken.get()) shopApi('/me').then(setCustomer).catch(() => undefined).finally(() => setReady(true)); else setReady(true);
-    return () => window.removeEventListener('kk-signed-out', onOut);
   }, []);
 
   const save = (c: Cart) => { setCart(c); localStorage.setItem(CART_KEY, JSON.stringify(c)); };
@@ -68,9 +64,7 @@ export default function ShopProvider({ theme, children }: { theme: Theme; childr
 
   const value = useMemo<Ctx>(() => ({
     theme, config, cart, count, subtotal, addLine, setQty, clearCart, customer, ready,
-    signIn: (t, c) => { customerToken.set(t); setCustomer(c); },
-    signOut: () => { customerToken.clear(); setCustomer(null); },
-    refreshCustomer: async () => { setCustomer(await shopApi('/me')); },
+    signIn, signOut, refreshCustomer,
     place, setPlace: (p) => { setPlaceState(p); if (p) localStorage.setItem(PLACE_KEY, JSON.stringify(p)); else localStorage.removeItem(PLACE_KEY); },
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [theme, config, cart, customer, ready, place, addLine]);

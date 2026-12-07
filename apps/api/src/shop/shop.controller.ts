@@ -5,8 +5,9 @@ import { CartLineInput, normalizePhone, validLatLng } from '@cms/shared';
 import { Feature } from '../features/feature.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogService } from './catalog.service';
-import { CurrentCustomer, CustomerAuthService, CustomerGuard } from './customer-auth.service';
+import { CurrentCustomer, CustomerAuthService, CustomerGuard } from '../accounts/customer-auth.service';
 import { OrdersService } from './orders.service';
+import { AddressesService, AddressInput } from '../accounts/addresses.service';
 import { addressDto } from './shop.util';
 
 const num = (v: unknown) => (v === undefined || v === '' || v === null ? undefined : Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -59,18 +60,6 @@ export class ShopAuthController {
 
 /* ------------------------------ customer (signed in) ------------------------------ */
 class ProfileDto { @IsOptional() @IsString() @MaxLength(60) name?: string; @IsOptional() @IsEmail() @MaxLength(120) email?: string; }
-class AddressDto {
-  @IsString() @MinLength(1) @MaxLength(30) label: string;
-  @IsString() @MinLength(3) @MaxLength(200) line1: string;
-  @IsOptional() @IsString() @MaxLength(200) line2?: string;
-  @IsOptional() @IsString() @MaxLength(120) landmark?: string;
-  @IsString() @MinLength(2) @MaxLength(60) city: string;
-  @IsString() @Matches(/^\d{6}$/, { message: 'Pincode must be 6 digits' }) pincode: string;
-  @IsOptional() @IsNumber() lat?: number;
-  @IsOptional() @IsNumber() lng?: number;
-  @IsOptional() @IsString() @MaxLength(20) phone?: string;
-  @IsOptional() @IsBoolean() isDefault?: boolean;
-}
 class LineDto { @IsString() itemId: string; @IsInt() @Min(1) @Max(100) qty: number; @IsOptional() @IsObject() choices?: Record<string, string[]>; }
 class QuoteDto {
   @IsString() restaurantId: string;
@@ -88,13 +77,12 @@ class PlaceDto {
   @IsOptional() @IsInt() @Min(0) @Max(100000) tip?: number;
   @IsOptional() @IsString() @MaxLength(300) note?: string;
 }
-const MAX_ADDRESSES = 10;
 
 @Controller('shop')
 @Feature('shop')
 @UseGuards(CustomerGuard)
 export class ShopCustomerController {
-  constructor(private prisma: PrismaService, private orders: OrdersService, private auth: CustomerAuthService) {}
+  constructor(private prisma: PrismaService, private orders: OrdersService, private auth: CustomerAuthService, private addrs: AddressesService) {}
 
   @Get('me') me(@CurrentCustomer() c: any) { return this.auth.publicCustomer(c); }
   @Patch('me') async updateMe(@CurrentCustomer() c: any, @Body() b: ProfileDto) {
@@ -102,34 +90,11 @@ export class ShopCustomerController {
   }
   @Post('logout-all') @HttpCode(200) async logoutAll(@CurrentCustomer() c: any) { await this.auth.revokeAll(c.id); return { ok: true }; }
 
-  /* addresses */
-  @Get('addresses') async addresses(@CurrentCustomer() c: any) {
-    return (await this.prisma.address.findMany({ where: { customerId: c.id }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }] })).map(addressDto);
-  }
-  private cleanAddress(b: AddressDto) {
-    if ((b.lat !== undefined || b.lng !== undefined) && !validLatLng(b.lat, b.lng)) throw new BadRequestException('The location is not valid');
-    const phone = b.phone ? normalizePhone(b.phone) : null;
-    if (b.phone && !phone) throw new BadRequestException('Enter a valid 10 digit mobile number for this address');
-    return { label: b.label.trim(), line1: b.line1.trim(), line2: b.line2?.trim() || null, landmark: b.landmark?.trim() || null, city: b.city.trim(), pincode: b.pincode, lat: b.lat ?? null, lng: b.lng ?? null, phone };
-  }
-  @Post('addresses') async addAddress(@CurrentCustomer() c: any, @Body() b: AddressDto) {
-    if ((await this.prisma.address.count({ where: { customerId: c.id } })) >= MAX_ADDRESSES) throw new BadRequestException(`You can save up to ${MAX_ADDRESSES} addresses`);
-    const first = (await this.prisma.address.count({ where: { customerId: c.id } })) === 0;
-    const makeDefault = b.isDefault || first;
-    if (makeDefault) await this.prisma.address.updateMany({ where: { customerId: c.id }, data: { isDefault: false } });
-    return addressDto(await this.prisma.address.create({ data: { ...this.cleanAddress(b), customerId: c.id, isDefault: makeDefault } }));
-  }
-  @Patch('addresses/:id') async editAddress(@CurrentCustomer() c: any, @Param('id') id: string, @Body() b: AddressDto) {
-    const a = await this.prisma.address.findFirst({ where: { id, customerId: c.id } });
-    if (!a) throw new BadRequestException('Address not found');
-    if (b.isDefault) await this.prisma.address.updateMany({ where: { customerId: c.id }, data: { isDefault: false } });
-    return addressDto(await this.prisma.address.update({ where: { id }, data: { ...this.cleanAddress(b), ...(b.isDefault ? { isDefault: true } : {}) } }));
-  }
-  @Delete('addresses/:id') async removeAddress(@CurrentCustomer() c: any, @Param('id') id: string) {
-    await this.prisma.address.deleteMany({ where: { id, customerId: c.id } }); // placed orders keep their own copy of the address
-    return { ok: true };
-  }
-
+  /* addresses (shared with other modules: see accounts/addresses.service.ts) */
+  @Get('addresses') addresses(@CurrentCustomer() c: any) { return this.addrs.list(c.id); }
+  @Post('addresses') addAddress(@CurrentCustomer() c: any, @Body() b: AddressInput) { return this.addrs.add(c.id, b); }
+  @Patch('addresses/:id') editAddress(@CurrentCustomer() c: any, @Param('id') id: string, @Body() b: AddressInput) { return this.addrs.edit(c.id, id, b); }
+  @Delete('addresses/:id') removeAddress(@CurrentCustomer() c: any, @Param('id') id: string) { return this.addrs.remove(c.id, id); }
   /* cart and orders */
   @Post('quote') @HttpCode(200)
   async quote(@CurrentCustomer() c: any, @Body() b: QuoteDto) {

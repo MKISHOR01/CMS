@@ -1,11 +1,11 @@
 'use client';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { shopApi } from '@/lib/shop-api';
-import { useShop } from '@/components/shop/ShopProvider';
+import { accountApi } from '@/lib/account-api';
+import { useAccount } from '@/components/account/AccountProvider';
 
 function LoginForm() {
-  const { theme, signIn, customer } = useShop();
+  const { theme, signIn, customer } = useAccount();
   const router = useRouter();
   const next = useSearchParams().get('next');
   const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
@@ -24,13 +24,13 @@ function LoginForm() {
 
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault(); setErr(''); setBusy(true);
-    try { const r = await shopApi('/auth/otp', { body: { phone } }); setStep('code'); setWait(r.resendInSeconds ?? 30); }
+    try { const r = await accountApi('/auth/otp', { body: { phone } }); setStep('code'); setWait(r.resendInSeconds ?? 30); }
     catch (e: any) { setErr(e.message); }
     setBusy(false);
   }
   async function verify(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setBusy(true);
-    try { const r = await shopApi('/auth/verify', { body: { phone, code, name: name || undefined } }); signIn(r.token, r.customer); router.replace(target); }
+    try { const r = await accountApi('/auth/verify', { body: { phone, code, name: name || undefined } }); signIn(r.token, r.customer); router.replace(target); }
     catch (e: any) { setErr(e.message); setBusy(false); }
   }
   const input = { width: '100%', padding: '12px 14px', borderRadius: theme.radius, border: '1px solid #0003', background: theme.surface, color: theme.text, fontSize: 16 } as const;

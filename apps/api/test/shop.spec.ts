@@ -132,7 +132,7 @@ describe('customer login by one-time code', () => {
       expect(seen).toHaveLength(1);
       expect(seen[0].headers.authorization).toBe('Bearer top-secret-key');
       expect(seen[0].body).toMatchObject({ to: `+91${phone}`, sender: 'KKSHOP' });
-      expect(seen[0].body.text).toMatch(/^\d{6} is your KK Shop login code/);
+      expect(seen[0].body.text).toMatch(/^\d{6} is your .+ login code/);
       const raw = (await c.prisma.setting.findUnique({ where: { key: 'integration:sms' } }))!.value;
       expect(raw).not.toContain('top-secret-key'); // stored encrypted
     } finally {

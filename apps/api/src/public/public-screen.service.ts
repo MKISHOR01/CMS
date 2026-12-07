@@ -1,17 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { FormFieldDef, PublicScreen, PublicWidget, applyTranslation, inSchedule } from '@cms/shared';
+import { FormFieldDef, PublicScreen, WIDGET_FEATURE, PublicWidget, applyTranslation, inSchedule } from '@cms/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { FeaturesService } from '../features/features.service';
 import { DataSourcesService } from '../datasources/datasources.service';
 import { MasterService } from '../master/master.service';
-import { CatalogService } from '../shop/catalog.service';
+import { WidgetProviders } from '../platform/widget-providers';
 import { buildSnapshot, parseJson, widgetToDto } from '../common/json';
 
 /** Turns a stored snapshot (or the current draft) into what visitors receive. */
 @Injectable()
 export class PublicScreenService {
-  constructor(private prisma: PrismaService, private settings: SettingsService, private ds: DataSourcesService, private master: MasterService, private features: FeaturesService, private catalog: CatalogService) {}
+  constructor(private prisma: PrismaService, private settings: SettingsService, private ds: DataSourcesService, private master: MasterService, private features: FeaturesService, private providers: WidgetProviders) {}
 
   /** Requested language if it is enabled, otherwise the default. */
   async resolveLang(requested?: string) {
@@ -40,9 +40,13 @@ export class PublicScreenService {
                 }));
               }
             }
-            if (w.type === 'restaurants' || w.type === 'cuisines') {
-              if (!flags.shop) return null;
-              props.items = await this.catalog.widgetItems(w.type, props);
+            // widgets owned by a module: dropped while the module is off, filled by the module otherwise
+            const owner = WIDGET_FEATURE[w.type];
+            if (owner) {
+              if (!flags[owner]) return null;
+              const items = await this.providers.resolve(w.type, props);
+              if (items === null) return null;
+              props.items = items;
             }
             if (w.type === 'form') {
               if (!flags.forms) return null;

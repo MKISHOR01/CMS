@@ -2,10 +2,11 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme } from '@cms/shared';
-import { customerToken, shopApi } from './api';
+import { shopApi } from './api';
+import { Customer, useAccount } from '../account';
+export type { Customer };
 export interface CartLine { key: string; itemId: string; name: string; isVeg: boolean; qty: number; unit: number; choices: Record<string, string[]>; choiceText: string }
 export interface Cart { restaurant: { id: string; slug: string; name: string } | null; lines: CartLine[] }
-export interface Customer { id: string; phone: string; name: string | null; email: string | null }
 export interface ShopConfig { symbol: string; tipOptions: number[]; paymentMethods: { key: string; label: string }[]; maxQtyPerItem: number; freeDeliveryAbove: number }
 interface Ctx {
   theme: Theme; config: ShopConfig | null; cart: Cart; count: number; subtotal: number;
@@ -24,16 +25,12 @@ const confirmAsync = (title: string, msg: string, yes: string) => new Promise<bo
 /** Cart, customer session and shop settings. The cart lives on the phone until an order is placed. */
 export function ShopProvider({ theme, children }: { theme: Theme; children: React.ReactNode }) {
   const [cart, setCart] = useState<Cart>(EMPTY);
-  const [customer, setCustomer] = useState<Customer | null>(null);
+  const { customer, ready, signIn, signOut, refreshCustomer } = useAccount(); // the signed-in visitor is shared with other modules
   const [config, setConfig] = useState<ShopConfig | null>(null);
-  const [ready, setReady] = useState(false);
   useEffect(() => {
     (async () => {
       try { const c = JSON.parse((await AsyncStorage.getItem(CART_KEY)) ?? 'null'); if (c?.lines) setCart(c); } catch { /* corrupt cart: start empty */ }
       shopApi('/config').then(setConfig).catch(() => undefined);
-      customerToken.onSignedOut(() => setCustomer(null));
-      if (await customerToken.load()) await shopApi('/me').then(setCustomer).catch(() => undefined);
-      setReady(true);
     })();
   }, []);
   const save = (c: Cart) => { setCart(c); AsyncStorage.setItem(CART_KEY, JSON.stringify(c)).catch(() => undefined); };
@@ -57,9 +54,7 @@ export function ShopProvider({ theme, children }: { theme: Theme; children: Reac
   const value = useMemo<Ctx>(() => ({
     theme, config, cart, ready, customer, addLine, setQty, clearCart: () => save(EMPTY),
     count: cart.lines.reduce((n, l) => n + l.qty, 0), subtotal: cart.lines.reduce((n, l) => n + l.qty * l.unit, 0),
-    signIn: async (t, c) => { await customerToken.set(t); setCustomer(c); },
-    signOut: async () => { await customerToken.clear(); setCustomer(null); },
-    refreshCustomer: async () => { setCustomer(await shopApi('/me')); },
+    signIn, signOut, refreshCustomer,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [theme, config, cart, customer, ready, addLine]);
   return <ShopCtx.Provider value={value}>{children}</ShopCtx.Provider>;

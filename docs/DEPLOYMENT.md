@@ -67,6 +67,13 @@ No setup or keys are needed. The website adds about 4 KB of script; Lottie (abou
 - Set the SMS gateway in Features & keys before launch. In production a missing gateway makes login return 503 on purpose.
 - Order and OTP rate limits are in memory like the other limits (see below).
 - Customers poll order status every 8 seconds. Staff board polls too. Expect load to scale with open orders.
+## Bookings
+- PostgreSQL: apply migrations `0004_custom_data`, `0005_bookings` and `0006_store` (`npm run db:postgres:deploy -w @cms/api`).
+- Double-booking protection relies on the database unique index, so it also holds with several API instances.
+- No reminders are sent yet. Keep the SMS gateway configured so visitors can sign in.
+## Online store
+- PostgreSQL: also apply migration `0006_store`.
+- Overselling is prevented inside the database transaction (conditional stock decrement), so it holds with several API instances.
 ## Known limits
 - Login lockout, form and event rate limits are in memory: with several API instances each keeps its own counts (use Redis or a gateway rate limiter).
 - Dashboard tokens are in localStorage. Cookies would be stronger but need API and dashboard on the same site.

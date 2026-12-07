@@ -7,12 +7,15 @@ import LottieView from 'lottie-react-native';
 import { AnimatedItem, CountText, Parallax, Tap, TypeText, useItem, useReduceMotion } from './motion';
 import FormWidget from './FormWidget';
 import { RestaurantTile } from './shop/ui';
+import { ServiceTile } from './booking/screens';
 import { optimizeImage } from './api';
 
 export interface Ctx {
   theme: Theme; bp: Breakpoint; navigate: (screenKey: string) => void; width: number;
   /** counts a tap (anonymous). wid is the section the tap happened in. */
   track?: (widgetId: string, label?: string) => void; wid?: string;
+  /** opens one record of a custom collection */
+  openRecord?: (model: string, slug: string) => void;
 }
 
 const act = (ctx: Ctx, type?: string, value?: string, label?: string) => () => {
@@ -260,6 +263,33 @@ function Widget({ w, ctx }: { w: PublicWidget; ctx: Ctx }) {
           </ScrollView>
         </View>
       );
+    case 'dataList': {
+      if (!items.length) return null;
+      const card = (r: any, width?: number) => (
+        <Pressable key={r.id} accessibilityRole="button" onPress={() => ctx.openRecord?.(p.model, r.slug)} style={{ width, backgroundColor: t.surface, borderRadius: t.radius, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: '#0003' }}>
+          {!!r.image && <Img uri={r.image} style={{ width: '100%', height: 130 }} />}
+          <View style={{ padding: 10 }}><Text style={{ color: t.text, fontWeight: '700' }}>{r.title}</Text>{!!r.subtitle && <Text style={{ color: t.mutedText, fontSize: 12 }}>{r.subtitle}</Text>}</View>
+        </Pressable>
+      );
+      return (
+        <View style={[box, { height: undefined }]}>{heading}
+          {p.layout === 'rail'
+            ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing }}>{items.map((r) => card(r, 230))}</ScrollView>
+            : <View style={wrapRow}>{items.map((r) => card(r, cellW))}</View>}
+        </View>
+      );
+    }
+    case 'bookableServices': {
+      if (!items.length) return null;
+      const open = (sv: any) => () => ctx.navigate(`book:${sv.slug}`);
+      return (
+        <View style={[box, { height: undefined }]}>{heading}
+          {p.layout === 'rail'
+            ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing }}>{items.map((sv) => <ServiceTile key={sv.id} s={sv} width={230} theme={t} onPress={open(sv)} />)}</ScrollView>
+            : <View style={{ gap: t.spacing }}>{items.map((sv) => <ServiceTile key={sv.id} s={sv} theme={t} onPress={open(sv)} />)}</View>}
+        </View>
+      );
+    }
     case 'restaurants':
       if (!items.length) return null;
       return (

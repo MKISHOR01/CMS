@@ -1,17 +1,17 @@
-import { Global, Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
+import { Global, Module, OnModuleInit } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
-import { CustomerAuthService, CustomerGuard } from './customer-auth.service';
 import { OrdersService } from './orders.service';
 import { ShopAdminController } from './shop-admin.controller';
 import { ShopAuthController, ShopCustomerController, ShopPublicController } from './shop.controller';
-import { SmsService } from './sms.service';
+import { WidgetProviders } from '../platform/widget-providers';
 
 @Global()
 @Module({
-  imports: [JwtModule.register({})],
   controllers: [ShopPublicController, ShopAuthController, ShopCustomerController, ShopAdminController],
-  providers: [CatalogService, CustomerAuthService, CustomerGuard, OrdersService, SmsService],
+  providers: [CatalogService, OrdersService],
   exports: [CatalogService],
 })
-export class ShopModule {}
+export class ShopModule implements OnModuleInit {
+  constructor(private providers: WidgetProviders, private catalog: CatalogService) {}
+  onModuleInit() { this.providers.register(['restaurants', 'cuisines'], (type, props) => this.catalog.widgetItems(type as 'restaurants' | 'cuisines', props)); }
+}

@@ -6,6 +6,9 @@ import FormWidget from './FormWidget';
 import Pic from './Pic';
 import LottieBox from './LottieBox';
 import RestaurantCard from './shop/RestaurantCard';
+import RecordCard from './RecordCard';
+import ServiceCard from './ServiceCard';
+import ProductCard from './ProductCard';
 import { CountUp, Typewriter } from './TextFx';
 import { api } from '@/lib/api';
 
@@ -285,6 +288,27 @@ export default function WidgetPreview({ w, theme, bp, site, homeKey, fx }: Props
         </div>;
       case 'lottie':
         return <div style={{ ...box, height: undefined }}><LottieBox url={p.url} loop={p.loop !== false} autoplay={p.autoplay !== false} speed={p.speed} label={p.label} height={rule.height ?? s.height} /></div>;
+      case 'products':
+        if (!items.length) return site ? null : <Empty label="Products appear here once you add some" />;
+        return withHeading(p.layout === 'rail'
+          ? <div style={{ display: 'flex', gap: theme.spacing, overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: 6 }}>
+              {items.map((x, i) => <div key={x.id} style={{ flex: '0 0 220px', scrollSnapAlign: 'start', '--i': i } as CSSProperties}><ProductCard p={x} theme={theme} /></div>)}
+            </div>
+          : columns(items.map((x) => <ProductCard key={x.id} p={x} theme={theme} />)));
+      case 'bookableServices':
+        if (!items.length) return site ? null : <Empty label="Bookable services appear here once you add some" />;
+        return withHeading(p.layout === 'rail'
+          ? <div style={{ display: 'flex', gap: theme.spacing, overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: 6 }}>
+              {items.map((s, i) => <div key={s.id} style={{ flex: '0 0 240px', scrollSnapAlign: 'start', '--i': i } as CSSProperties}><ServiceCard s={s} theme={theme} /></div>)}
+            </div>
+          : columns(items.map((s) => <ServiceCard key={s.id} s={s} theme={theme} />)));
+      case 'dataList':
+        if (!items.length) return site ? null : <Empty label={p.model ? 'Records appear here once some are published' : 'Choose a collection in the settings'} />;
+        return withHeading(p.layout === 'rail'
+          ? <div style={{ display: 'flex', gap: theme.spacing, overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: 6 }}>
+              {items.map((r, i) => <div key={r.id} style={{ flex: '0 0 240px', scrollSnapAlign: 'start', '--i': i } as CSSProperties}><RecordCard model={p.model} r={r} theme={theme} /></div>)}
+            </div>
+          : columns(items.map((r) => <RecordCard key={r.id} model={p.model} r={r} theme={theme} />)));
       case 'restaurants':
         if (!items.length) return site ? null : <Empty label="Restaurants appear here once some are added" />;
         return withHeading(p.layout === 'rail'

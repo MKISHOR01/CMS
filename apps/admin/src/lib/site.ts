@@ -42,3 +42,24 @@ export async function getShop<T>(path: string): Promise<T | null> {
     return r.ok ? ((await r.json()) as T) : null;
   } catch { return null; }
 }
+/** Public custom-data collections, rendered on the server so they can be found by search engines. */
+export async function getData<T>(path: string): Promise<T | null> {
+  try {
+    const r = await fetch(`${BASE}/public/data${path}`, { next: { revalidate: REVALIDATE } });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch { return null; }
+}
+/** Public bookable services, rendered on the server. */
+export async function getBookings<T>(path: string): Promise<T | null> {
+  try {
+    const r = await fetch(`${BASE}/bookings${path}`, { next: { revalidate: 15 } });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch { return null; }
+}
+/** Public store data (products, categories), rendered on the server. */
+export async function getStore<T>(path: string): Promise<T | null> {
+  try {
+    const r = await fetch(`${BASE}/store${path}`, { next: { revalidate: 15 } });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch { return null; }
+}

@@ -72,6 +72,27 @@ Screens are data, not code. A **Screen** has ordered **Widgets** (`type`, `props
 - Master labels (the `labelField`) are the stored choice values, so they are unique per list. A list cannot be deleted while a form, another list or a data source uses it.
 - Web renderer: `apps/admin/src/components/FormWidget.tsx` (also exports `DynamicFields`, reused by the master record editor). Mobile: `apps/mobile/src/FormWidget.tsx`. Builder UI: `components/FieldBuilder.tsx`.
 
+## Platform: modules, custom data, templates
+- **Modules**: `packages/shared/src/modules.ts` is the registry (feature switch, dashboard tabs, widgets, reserved website page names). The core derives `TAB_FEATURE`, `WIDGET_FEATURE` and `RESERVED_SCREEN_KEYS` from it. Do not hard-code a module's names in core files.
+- **Widget providers**: modules call `WidgetProviders.register(types, fn)` (`apps/api/src/platform/widget-providers.ts`). `PublicScreenService` asks the registry; `null` drops the widget. A module's widgets are also dropped when its switch is off.
+- **Custom data** (`records` module): `packages/shared/src/records.ts` (field types, `sanitizeModelDef`, `validateRecord`, shared with the dashboard), `apps/api/src/records/`, dashboard `data/`, website `/d/<model>[/<slug>]`, widget `dataList`, mobile `src/records.tsx`. Public API `/public/data/...` returns only published records of enabled, public collections.
+- **Templates**: `apps/api/src/platform/templates.ts` (definitions) and `templates.service.ts` (idempotent apply). Add a template by adding an entry; `templates.spec.ts` validates every definition.
+- Master data (small lookup lists for forms) and custom data (content collections with pages) are separate on purpose.
+- Full guide: docs/MODULES.md.
+
+## Visitor accounts and Bookings
+- `apps/api/src/accounts/` is the shared visitor sign-in (`CustomerGuard`, `CurrentCustomer`, `/account/*`). Do not add a new login for a module; use these.
+- `apps/api/src/bookings/` + `packages/shared/src/bookings.ts` (slot maths, settings, status flow; pure and tested). Seats under the `(serviceId, startsAt, seat)` unique index are what prevents double booking; cancelling sets `seat` to null. Do not replace this with a count-then-insert check.
+- Website: `AccountProvider` (`components/account/`) holds the visitor; `ShopProvider` reads it. API helpers: `lib/account-api.ts` (`accountApi`, `bookingsApi`, `callAsVisitor`).
+- Mobile has no booking screens yet; the `bookableServices` widget is simply not drawn in the app.
+
+## Online store and mobile accounts
+- Store: `packages/shared/src/store.ts` (settings, totals, status flow), `apps/api/src/store/`, dashboard `products`, `store-orders`, `store-settings`, website `/store/*` with `components/store/StoreProvider` (cart in `localStorage`). Stock moves only inside `$transaction` blocks in `store.service.ts` (take on place, return on cancel or reject, once); keep it that way.
+- Addresses are shared: `apps/api/src/accounts/addresses.service.ts` backs `/account/addresses` and `/shop/addresses`.
+- Mobile: `apps/mobile/src/account.tsx` (`AccountProvider`, `callAsVisitor`, `accountApi`, `bookingsApi`) is the one place for the signed-in visitor; the shop store reads it. Booking screens: `src/booking/screens.tsx`. App-level links: `shop:*` (needs the shop on) and `book:<slug>` (needs bookings on).
+- Hooks in `App.tsx` must all run before the early `return` that waits for the config. A hook after it crashes the app when the config arrives ("rendered more hooks").
+- Not in the app yet: online store screens (the `products` section is not drawn there).
+
 ## KK Shop
 - **Code**: `packages/shared/src/shop.ts` (money, quote maths, hours, order state machine, DTOs), `apps/api/src/shop/` (auth, catalog, orders, admin), admin pages `orders|menu|restaurants|customers|shop-settings`, storefront in `apps/admin/src/app/(site)/` + `components/shop/`, mobile in `apps/mobile/src/shop/`.
 - **Money is integer paise.** Use `formatMoney`. Prices are always recomputed on the server (`computeQuote`/`priceLine`); never trust client prices.
